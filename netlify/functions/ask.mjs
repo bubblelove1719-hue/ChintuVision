@@ -20,32 +20,32 @@ export default async (req) => {
   try {
     const { prompt, img, question } = await req.json();
 
-    // Use the exact spoken question directly, with a clean fallback parser
     const match = prompt.match(/user\s*asks\s*:\s*(.*)$/is);
     const userQuery = (question || (match ? match[1] : prompt)).trim();
     const qLower = userQuery.toLowerCase();
 
     // 1. YouTube & Music Link Generator
-    const wantsYoutube =
-      qLower.includes("youtube") ||
-      ((qLower.includes("music") || qLower.includes("song") || qLower.includes("listen") || qLower.includes("track")) &&
-        qLower.includes("link"));
+    const startsWithPlay = /^(?:can\s+you\s+|please\s+)?(?:play|listen\s+to)\s+/i.test(userQuery);
+    const mentionsMusic = qLower.includes("youtube") || /\b(music|songs?|tracks?|playlist)\b/.test(qLower) || startsWithPlay;
 
-    if (wantsYoutube) {
+    if (mentionsMusic) {
       const musicQuery = userQuery
         .replace(/\b(?:on\s+)?youtube\b/gi, "")
-        .replace(/\b(?:can\s+you\s+|please\s+)?(?:give|send|get|find|show|generate)\s+(?:me\s+)?(?:the\s+|a\s+)?(?:music\s+|song\s+|video\s+)?links?(?:\s+for|\s+to)?\b/gi, "")
-        .replace(/^(?:i\s+want\s+to\s+listen\s+to|i\s+wanna\s+listen\s+to|listen\s+to|play|search\s+for|find\s+me|find)\s+/i, "")
+        .replace(/\b(?:can\s+you\s+|please\s+)?(?:give|send|get|find|show|generate)\s+(?:me\s+)?(?:the\s+|a\s+|some\s+|good\s+)?(?:music\s+|song\s+|video\s+)?links?(?:\s+for|\s+to)?\b/gi, "")
+        .replace(/^(?:can\s+you\s+|please\s+)?(?:i\s+want\s+to\s+listen\s+to|i\s+wanna\s+listen\s+to|listen\s+to|play|search\s+for|find\s+me|find)\s+/i, "")
+        .replace(/\bto\s+listen\s+to\b/gi, "")
         .replace(/\b(?:song|music|track)\s+link\b/gi, "")
         .replace(/[?.!,]+$/g, "")
         .replace(/\s+/g, " ")
         .trim();
 
-      if (musicQuery && !/^(?:a|the|some|good|music|song|songs|link|links)$/i.test(musicQuery)) {
+      if (musicQuery && !/^(?:a|the|some|good|music|song|songs|track|tracks|playlist|link|links|for\s+me)$/i.test(musicQuery)) {
         const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(musicQuery)}`;
         return Response.json({ text: `Here is your YouTube link for ${musicQuery}: ${ytUrl}` });
       }
-      return Response.json({ text: "Sure! Tell me the song or artist name you want to listen to on YouTube." });
+      return Response.json({
+        text: "I can't play music directly here, so tell me a song, genre, or artist name and I'll generate a YouTube link for you!"
+      });
     }
 
     // 2. Read live headlines via free Google News RSS
@@ -62,7 +62,7 @@ export default async (req) => {
       return Response.json({ text: "Sorry, I couldn't fetch the headlines right now." });
     }
 
-    // 3. Generate links for specific news topics (only when "news" is requested)
+    // 3. Generate links for specific news topics
     if (/\bnews\b/.test(qLower)) {
       const topicMatch = qLower.match(/(?:specific\s+news|news\s+links?|links?\s+to\s+news|news)\s+(?:about|on|for|regarding|of)\s+(.+)/i);
       const strippedTopic = userQuery
