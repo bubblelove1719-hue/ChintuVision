@@ -3,7 +3,7 @@ export default async (req) => {
     return new Response("Method Not Allowed", { status: 405 });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
     return Response.json({ error: "GEMINI_API_KEY is missing in Netlify settings." }, { status: 500 });
   }
@@ -28,7 +28,8 @@ export default async (req) => {
 
     const data = await res.json();
     if (!res.ok || data.error) {
-      return Response.json({ error: data.error ? data.error.message : `HTTP ${res.status}` }, { status: res.status });
+      const msg = data.error ? data.error.message : `HTTP ${res.status}`;
+      return Response.json({ error: `${msg} (Key starts with: ${apiKey.slice(0, 3)}, len: ${apiKey.length})` }, { status: res.status });
     }
 
     const text = data.candidates[0].content.parts[0].text.trim();
