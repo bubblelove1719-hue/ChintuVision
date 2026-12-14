@@ -18,14 +18,37 @@ export default async (req) => {
   }
 
   try {
-    const { prompt, img } = await req.json();
+    const { prompt, img, question } = await req.json();
 
-    // Extract the user's spoken words from the end of the prompt
-    const match = prompt.match(/(?:user|question|transcript|said)\s*:\s*(.*)$/is);
-    const userQuery = (match ? match[1] : prompt.slice(-200)).trim();
+    // Use the exact spoken question directly, with a clean fallback parser
+    const match = prompt.match(/user\s*asks\s*:\s*(.*)$/is);
+    const userQuery = (question || (match ? match[1] : prompt)).trim();
     const qLower = userQuery.toLowerCase();
 
-    // 1. Read live headlines via free Google News RSS
+    // 1. YouTube & Music Link Generator
+    const wantsYoutube =
+      qLower.includes("youtube") ||
+      ((qLower.includes("music") || qLower.includes("song") || qLower.includes("listen") || qLower.includes("track")) &&
+        qLower.includes("link"));
+
+    if (wantsYoutube) {
+      const musicQuery = userQuery
+        .replace(/\b(?:on\s+)?youtube\b/gi, "")
+        .replace(/\b(?:can\s+you\s+|please\s+)?(?:give|send|get|find|show|generate)\s+(?:me\s+)?(?:the\s+|a\s+)?(?:music\s+|song\s+|video\s+)?links?(?:\s+for|\s+to)?\b/gi, "")
+        .replace(/^(?:i\s+want\s+to\s+listen\s+to|i\s+wanna\s+listen\s+to|listen\s+to|play|search\s+for|find\s+me|find)\s+/i, "")
+        .replace(/\b(?:song|music|track)\s+link\b/gi, "")
+        .replace(/[?.!,]+$/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (musicQuery && !/^(?:a|the|some|good|music|song|songs|link|links)$/i.test(musicQuery)) {
+        const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(musicQuery)}`;
+        return Response.json({ text: `Here is your YouTube link for ${musicQuery}: ${ytUrl}` });
+      }
+      return Response.json({ text: "Sure! Tell me the song or artist name you want to listen to on YouTube." });
+    }
+
+    // 2. Read live headlines via free Google News RSS
     if (qLower.includes("headline")) {
       const rssRes = await fetch("https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en");
       const xml = await rssRes.text();
@@ -39,25 +62,24 @@ export default async (req) => {
       return Response.json({ text: "Sorry, I couldn't fetch the headlines right now." });
     }
 
-    // 2. Generate links for specific news topics
-    const topicMatch = qLower.match(/(?:specific\s+news|news\s+links?|links?\s+to\s+news|news)\s+(?:about|on|for|regarding|of)\s+(.+)/i);
-    if (qLower.includes("specific") || qLower.includes("link") || topicMatch) {
-      const fallbackTopic = userQuery
-        .replace(/^(?:can you\s+|please\s+)?(?:get|show|give|find|search|generate)?\s*(?:me\s+)?(?:specific\s+news|news\s+links?|links?\s+to\s+news)\s*/i, "")
-        .replace(/[?.!]+$/, "")
+    // 3. Generate links for specific news topics (only when "news" is requested)
+    if (/\bnews\b/.test(qLower)) {
+      const topicMatch = qLower.match(/(?:specific\s+news|news\s+links?|links?\s+to\s+news|news)\s+(?:about|on|for|regarding|of)\s+(.+)/i);
+      const strippedTopic = userQuery
+        .replace(/^(?:can\s+you\s+|please\s+)?(?:get|show|give|find|search|generate)?\s*(?:me\s+)?(?:specific\s+news|news\s+links?|links?\s+to\s+news)\s*/i, "")
+        .replace(/[?.!,]+$/g, "")
         .trim();
 
-      const topic = topicMatch ? topicMatch[1].replace(/[?.!]+$/, "").trim() : fallbackTopic;
+      const topic = topicMatch ? topicMatch[1].replace(/[?.!,]+$/g, "").trim() : strippedTopic;
 
-      if (topic && topic.toLowerCase() !== "news") {
-        const newsUrl = `https://news.google.com/search?q=${encodeURIComponent(topic)}&hl=en-IN&gl=IN&ceid=IN:en`;
-        return Response.json({ text: `Here is your news link for ${topic}: ${newsUrl}` });
+      if (qLower.includes("specific") || topicMatch) {
+        if (topic && topic.toLowerCase() !== "news") {
+          const newsUrl = `https://news.google.com/search?q=${encodeURIComponent(topic)}&hl=en-IN&gl=IN&ceid=IN:en`;
+          return Response.json({ text: `Here is your news link for ${topic}: ${newsUrl}` });
+        }
+        return Response.json({ text: "Sure! Say 'news about' followed by your topic—for example, news about cricket." });
       }
-      return Response.json({ text: "Sure! Say 'news about' followed by your topic—for example, news about cricket." });
-    }
 
-    // 3. Initial prompt when user just says "news"
-    if (/\bnews\b/.test(qLower)) {
       return Response.json({
         text: "Do you want headlines or specific news? I can only generate links to news or read you the headlines here."
       });
