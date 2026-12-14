@@ -22,7 +22,8 @@ export default async (req) => {
             { text: prompt },
             { inlineData: { mimeType: "image/jpeg", data: img } }
           ]
-        }]
+        }],
+        tools: [{ google_search: {} }]
       })
     });
 
