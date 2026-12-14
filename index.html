@@ -13,9 +13,11 @@
     cursor: pointer; padding: 20px;
   }
   .start-pulse {
-    width: 110px; height: 110px; border-radius: 50%; background: #00e676; color: #111;
-    display: flex; align-items: center; justify-content: center; font-size: 42px;
+    width: 120px; height: 120px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #1f2b38, #0e131a);
+    display: flex; align-items: center; justify-content: center;
     box-shadow: 0 0 35px #00e676aa; animation: pulseStart 1.6s infinite; margin-bottom: 20px;
+    overflow: hidden; border: 3px solid #00e676;
   }
   @keyframes pulseStart {
     0%, 100% { transform: scale(1); }
@@ -24,13 +26,21 @@
 
   .avatar-ring {
     width: 230px; height: 230px; margin: 14px auto; border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, #232a34, #12161c);
+    background: radial-gradient(circle at 50% 42%, #1e2a38, #0f141c);
     border: 5px solid #00e676; box-shadow: 0 0 28px #00e67655;
     display: flex; align-items: center; justify-content: center;
-    overflow: hidden; transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+    overflow: hidden; cursor: pointer;
+    transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
   }
 
-  #charSvg { width: 220px; height: 220px; }
+  #bhootSvg, #charSvg { width: 224px; height: 224px; }
+
+  /* Ghostly Float & Breathing */
+  #bhootFloatGroup { transform-origin: 110px 120px; animation: ghostFloat 3.4s ease-in-out infinite; }
+  @keyframes ghostFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-4px); }
+  }
 
   #headGroup { transform-origin: 110px 140px; animation: breathe 3.5s ease-in-out infinite; }
   @keyframes breathe {
@@ -38,35 +48,70 @@
     50% { transform: translateY(-2.5px); }
   }
 
+  /* Twinkling Aura Sparkles */
+  .sparkle-a { transform-origin: center; transform-box: fill-box; animation: twinkle 2.4s ease-in-out infinite; }
+  .sparkle-b { transform-origin: center; transform-box: fill-box; animation: twinkle 3.1s ease-in-out 1.1s infinite; }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.35; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+
+  /* Natural Blinking */
   .eye-group { transform-origin: center; transform-box: fill-box; animation: blink 4.2s infinite; }
   @keyframes blink {
     0%, 93%, 100% { transform: scaleY(1); }
-    96% { transform: scaleY(0.08); }
+    96% { transform: scaleY(0.06); }
   }
 
-  #browL, #browR, #pupilL, #pupilR { transition: transform 0.25s ease; }
+  #browL, #browR, #pupilL, #pupilR, #bhootBrowL, #bhootBrowR, #bhootPupilL, #bhootPupilR {
+    transition: transform 0.25s ease;
+  }
 
+  /* Listening State */
   .listening { border-color: #ff5252; box-shadow: 0 0 38px #ff5252aa; transform: scale(1.04); }
-  .listening #browL { transform: translateY(-6px) rotate(-6deg); transform-origin: 84px 82px; }
-  .listening #browR { transform: translateY(-6px) rotate(6deg); transform-origin: 136px 82px; }
+  .listening #browL, .listening #bhootBrowL { transform: translateY(-5px) rotate(-6deg); transform-origin: 83px 86px; }
+  .listening #browR, .listening #bhootBrowR { transform: translateY(-5px) rotate(6deg); transform-origin: 137px 86px; }
 
+  /* Thinking State (Includes Cute Wink for Bhoot) */
   .thinking { border-color: #ffd740; box-shadow: 0 0 38px #ffd740aa; }
-  .thinking #browL { transform: translateY(-7px) rotate(-10deg); transform-origin: 84px 82px; }
-  .thinking #browR { transform: translateY(2px) rotate(4deg); transform-origin: 136px 82px; }
-  .thinking #pupilL, .thinking #pupilR { transform: translate(4px, -3px); }
+  .thinking #browL, .thinking #bhootBrowL { transform: translateY(-6px) rotate(-8deg); transform-origin: 83px 86px; }
+  .thinking #browR, .thinking #bhootBrowR { transform: translateY(2px) rotate(5deg); transform-origin: 137px 86px; }
+  .thinking #pupilL, .thinking #pupilR, .thinking #bhootPupilL, .thinking #bhootPupilR { transform: translate(3px, -3px); }
+  .thinking #bhootFloatGroup { animation: ghostTilt 1.4s ease-in-out infinite alternate; }
+  @keyframes ghostTilt {
+    0% { transform: rotate(-2.5deg) translateY(-2px); }
+    100% { transform: rotate(2.5deg) translateY(-4px); }
+  }
 
+  /* Talking State */
   .talking { border-color: #00e676; box-shadow: 0 0 40px #00e676cc; }
-  .talking #browL, .talking #browR { animation: browTalk 0.45s ease-in-out infinite alternate; }
+  .talking #browL, .talking #browR, .talking #bhootBrowL, .talking #bhootBrowR {
+    animation: browTalk 0.45s ease-in-out infinite alternate;
+  }
   @keyframes browTalk {
     0% { transform: translateY(0px); }
-    100% { transform: translateY(-4px); }
+    100% { transform: translateY(-3.5px); }
   }
 </style>
 </head>
 <body>
   <!-- Single-Tap Hands-Free Launcher -->
   <div id="startOverlay" onclick="startHandsFree()">
-    <div class="start-pulse">👁️</div>
+    <div class="start-pulse">
+      <!-- Mini Cute Bhoot Badge -->
+      <svg viewBox="0 0 220 220" width="114" height="114" xmlns="http://www.w3.org/2000/svg">
+        <path d="M42 128 C34 80, 62 44, 110 44 C158 44, 186 80, 178 128 C174 156, 186 180, 168 194 C152 184, 146 164, 144 148 L76 148 C74 164, 68 184, 52 194 C34 180, 46 156, 42 128 Z" fill="#141821"/>
+        <ellipse cx="110" cy="112" rx="54" ry="50" fill="#f2f7fc"/>
+        <ellipse cx="74" cy="127" rx="11" ry="6" fill="#ff8a80" opacity="0.5"/>
+        <ellipse cx="146" cy="127" rx="11" ry="6" fill="#ff8a80" opacity="0.5"/>
+        <circle cx="83" cy="113" r="17" fill="#111827"/>
+        <circle cx="77" cy="106" r="5" fill="#fff"/>
+        <circle cx="137" cy="113" r="17" fill="#111827"/>
+        <circle cx="131" cy="106" r="5" fill="#fff"/>
+        <path d="M56 112 C56 76, 84 62, 110 68 C136 62, 164 76, 164 112 C154 88, 134 76, 110 72 C86 76, 66 88, 56 112 Z" fill="#141821"/>
+        <path d="M99 138 Q105 143 110 139 Q115 143 121 138" stroke="#c96b78" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      </svg>
+    </div>
     <h2 style="color:#00e676;margin:0 0 8px;">ChintuVision v6.0</h2>
     <p style="color:#ccc;font-size:16px;max-width:300px;margin:0;">Tap anywhere once to wake up hands-free watching & listening.</p>
   </div>
@@ -80,14 +125,170 @@
 
   <!-- Quick Controls -->
   <div style="margin-bottom:6px;">
-    <button id="charBtn" onclick="toggleChar()" style="padding:8px 14px;background:#7c4dff;color:#fff;border:none;border-radius:20px;cursor:pointer;font-weight:bold;font-size:13px;margin:3px;">👩 FEMALE</button>
+    <button id="charBtn" onclick="toggleChar()" style="padding:8px 14px;background:#7c4dff;color:#fff;border:none;border-radius:20px;cursor:pointer;font-weight:bold;font-size:13px;margin:3px;">🧑 MALE</button>
     <button id="flipBtn" onclick="flipCamera()" style="padding:8px 14px;background:#ff9100;color:#111;border:none;border-radius:20px;cursor:pointer;font-weight:bold;font-size:13px;margin:3px;">🔄 CAM: FRONT</button>
     <button id="pauseBtn" onclick="togglePause()" style="padding:8px 14px;background:#333;color:#fff;border:none;border-radius:20px;cursor:pointer;font-weight:bold;font-size:13px;margin:3px;">⏸️ PAUSE</button>
   </div>
 
-  <!-- 2D Illustrated Cartoon Character -->
-  <div id="face" class="avatar-ring">
-    <svg id="charSvg" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+  <!-- Avatar Ring (Tap avatar to wink!) -->
+  <div id="face" class="avatar-ring" onclick="triggerWink(1100)">
+
+    <!-- 1. FULL ANIMATED VECTOR CUTE BHOOT -->
+    <svg id="bhootSvg" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bhootAura" cx="50%" cy="46%" r="50%">
+          <stop offset="0%" stop-color="#b3e5fc" stop-opacity="0.55"/>
+          <stop offset="65%" stop-color="#80deea" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#80deea" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="bhootSkin" cx="50%" cy="42%" r="54%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="72%" stop-color="#eef6fc"/>
+          <stop offset="100%" stop-color="#cfe3f5"/>
+        </radialGradient>
+        <linearGradient id="bhootHairGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#232836"/>
+          <stop offset="55%" stop-color="#141822"/>
+          <stop offset="100%" stop-color="#0c0f16"/>
+        </linearGradient>
+        <linearGradient id="bhootEyeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#090c14"/>
+          <stop offset="65%" stop-color="#18243d"/>
+          <stop offset="100%" stop-color="#4e4376"/>
+        </linearGradient>
+        <radialGradient id="bhootBlush" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ff758f" stop-opacity="0.62"/>
+          <stop offset="100%" stop-color="#ff758f" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="bhootMist" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#e1f5fe" stop-opacity="0.85"/>
+          <stop offset="100%" stop-color="#b3e5fc" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Soft Ghostly Glow Behind -->
+      <circle cx="110" cy="108" r="96" fill="url(#bhootAura)"/>
+
+      <g id="bhootFloatGroup">
+        <!-- Back Flowing Black Hair -->
+        <path d="M40 126 C28 74, 58 40, 110 42 C162 40, 192 74, 180 126 C174 156, 190 182, 168 198 C154 188, 148 168, 146 150 L74 150 C72 168, 66 188, 52 198 C30 182, 46 156, 40 126 Z" fill="url(#bhootHairGrad)"/>
+        <!-- Wispy Side Hair Locks -->
+        <path d="M42 132 C26 144, 24 162, 36 172 C32 158, 38 146, 48 140 Z" fill="#141822"/>
+        <path d="M178 132 C194 144, 196 162, 184 172 C188 158, 182 146, 172 140 Z" fill="#141822"/>
+
+        <!-- Wispy Top Ahoge Strands -->
+        <path d="M110 46 Q94 24 76 34" stroke="#1c202c" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        <path d="M110 46 Q126 24 144 34" stroke="#1c202c" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        <path d="M110 46 Q102 28 92 26" stroke="#1c202c" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+
+        <!-- Ghostly Neck Dissolving into Mist -->
+        <path d="M92 154 L128 154 L136 196 L84 196 Z" fill="url(#bhootMist)"/>
+
+        <!-- Cute Pale Ears + Gold Cuffs + Crescent & Star Drop Earrings -->
+        <g id="bhootEars">
+          <ellipse cx="55" cy="116" rx="9" ry="12" fill="#e6f1fa" stroke="#c5d9eb" stroke-width="1.5"/>
+          <ellipse cx="165" cy="116" rx="9" ry="12" fill="#e6f1fa" stroke="#c5d9eb" stroke-width="1.5"/>
+          <!-- Gold Ear Cuffs -->
+          <rect x="46" y="110" width="7" height="3.2" rx="1.6" fill="#ffd54f" stroke="#e69c00" stroke-width="0.8"/>
+          <rect x="167" y="110" width="7" height="3.2" rx="1.6" fill="#ffd54f" stroke="#e69c00" stroke-width="0.8"/>
+          <!-- Left Crescent & Star Earring -->
+          <circle cx="53" cy="126" r="2.2" fill="none" stroke="#ffd54f" stroke-width="1.4"/>
+          <line x1="53" y1="128" x2="53" y2="133" stroke="#ffd54f" stroke-width="1.2"/>
+          <path d="M53 132 L54.3 135.5 L58 136.8 L54.3 138.1 L53 141.6 L51.7 138.1 L48 136.8 L51.7 135.5 Z" fill="#ffe082"/>
+          <!-- Right Crescent & Star Earring -->
+          <circle cx="167" cy="126" r="2.2" fill="none" stroke="#ffd54f" stroke-width="1.4"/>
+          <line x1="167" y1="128" x2="167" y2="133" stroke="#ffd54f" stroke-width="1.2"/>
+          <path d="M167 132 L168.3 135.5 L172 136.8 L168.3 138.1 L167 141.6 L165.7 138.1 L162 136.8 L165.7 135.5 Z" fill="#ffe082"/>
+        </g>
+
+        <!-- Chibi Ghost Face -->
+        <ellipse cx="110" cy="112" rx="54" ry="50" fill="url(#bhootSkin)"/>
+
+        <!-- Soft Rosy Cheeks -->
+        <ellipse cx="74" cy="128" rx="13" ry="7.5" fill="url(#bhootBlush)"/>
+        <ellipse cx="146" cy="128" rx="13" ry="7.5" fill="url(#bhootBlush)"/>
+
+        <!-- Parted Glossy Front Hair & Highlights -->
+        <path d="M55 114 C54 74, 82 56, 110 64 C138 56, 166 74, 165 114 C156 86, 134 74, 110 68 C86 74, 64 86, 55 114 Z" fill="url(#bhootHairGrad)"/>
+        <path d="M62 104 C58 128, 62 152, 72 168 C66 150, 66 128, 70 110 Z" fill="#141822"/>
+        <path d="M158 104 C162 128, 158 152, 148 168 C154 150, 154 128, 150 110 Z" fill="#141822"/>
+        <!-- Hair Shine Arcs -->
+        <path d="M68 78 Q84 62 102 66" stroke="#607d8b" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.65"/>
+        <path d="M118 66 Q136 62 152 78" stroke="#607d8b" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.65"/>
+
+        <!-- Expressive Eyebrows -->
+        <path id="bhootBrowL" d="M72 88 Q83 83 94 87" stroke="#262c3a" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+        <path id="bhootBrowR" d="M126 87 Q137 83 148 88" stroke="#262c3a" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+
+        <!-- LEFT STARRY GALAXY EYE -->
+        <g id="bhootEyeL" class="eye-group">
+          <ellipse cx="83" cy="113" rx="16.5" ry="18.5" fill="url(#bhootEyeGrad)" stroke="#111520" stroke-width="2"/>
+          <g id="bhootPupilL">
+            <path d="M71 121 Q83 131 95 121 Q83 126 71 121 Z" fill="#9575cd" opacity="0.65"/>
+            <path d="M77 100 L79.2 106.2 L85.5 108.5 L79.2 110.8 L77 117 L74.8 110.8 L68.5 108.5 L74.8 106.2 Z" fill="#ffffff"/>
+            <circle cx="91" cy="105" r="3.2" fill="#ffffff"/>
+            <circle cx="89" cy="120" r="1.8" fill="#e1f5fe"/>
+            <circle cx="75" cy="121" r="1.3" fill="#fff59d"/>
+          </g>
+          <path d="M65 107 Q83 91 100 107" stroke="#111520" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+          <path d="M66 106 L60 101 M69 102 L65 97" stroke="#111520" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- RIGHT STARRY GALAXY EYE (Supports Normal Blink + Cute Wink!) -->
+        <g id="bhootEyeR" class="eye-group">
+          <ellipse cx="137" cy="113" rx="16.5" ry="18.5" fill="url(#bhootEyeGrad)" stroke="#111520" stroke-width="2"/>
+          <g id="bhootPupilR">
+            <path d="M125 121 Q137 131 149 121 Q137 126 125 121 Z" fill="#9575cd" opacity="0.65"/>
+            <path d="M131 100 L133.2 106.2 L139.5 108.5 L133.2 110.8 L131 117 L128.8 110.8 L122.5 108.5 L128.8 106.2 Z" fill="#ffffff"/>
+            <circle cx="145" cy="105" r="3.2" fill="#ffffff"/>
+            <circle cx="143" cy="120" r="1.8" fill="#e1f5fe"/>
+            <circle cx="129" cy="121" r="1.3" fill="#fff59d"/>
+          </g>
+          <path d="M120 107 Q137 91 155 107" stroke="#111520" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+          <path d="M154 106 L160 101 M151 102 L155 97" stroke="#111520" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- Closed Happy Wink Arc -->
+        <g id="bhootWinkR" style="display:none;">
+          <path d="M121 115 Q137 102 153 115" stroke="#111520" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+          <path d="M152 114 L158 110 M148 110 L153 105" stroke="#111520" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <!-- Tiny Cute Nose -->
+        <path d="M108.5 126 Q110 127.5 111.5 126" stroke="#b0c4d8" stroke-width="2" stroke-linecap="round" fill="none"/>
+
+        <!-- LIP-SYNC ANIMATED MOUTH -->
+        <g id="bhootMouthGroup">
+          <g id="bhootMouthIdle">
+            <path d="M98 138 Q104 143 110 139 Q116 143 122 138" stroke="#c86472" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+            <path d="M104 143 Q110 146 116 143" stroke="#f48fb1" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.7"/>
+          </g>
+          <g id="bhootMouthTalk" style="display:none;">
+            <ellipse id="bhootMouthCavity" cx="110" cy="140" rx="9" ry="6" fill="#882d3e" stroke="#c86472" stroke-width="2.4"/>
+            <ellipse id="bhootMouthTongue" cx="110" cy="143" rx="5.5" ry="2.6" fill="#ff8a9e"/>
+          </g>
+        </g>
+
+        <!-- Ghostly Mist & Fog Clouds at Bottom -->
+        <g opacity="0.85">
+          <ellipse cx="64" cy="192" rx="34" ry="18" fill="#dceef8" opacity="0.55"/>
+          <ellipse cx="156" cy="192" rx="34" ry="18" fill="#dceef8" opacity="0.55"/>
+          <ellipse cx="110" cy="202" rx="56" ry="22" fill="#e8f6fd" opacity="0.7"/>
+          <ellipse cx="85" cy="212" rx="44" ry="16" fill="#ffffff" opacity="0.45"/>
+          <ellipse cx="138" cy="212" rx="44" ry="16" fill="#ffffff" opacity="0.45"/>
+        </g>
+
+        <!-- Floating Twinkling Sparkles Around Her -->
+        <path class="sparkle-a" d="M36 92 L38 97 L43 99 L38 101 L36 106 L34 101 L29 99 L34 97 Z" fill="#e0f7fa"/>
+        <path class="sparkle-b" d="M184 86 L186 91 L191 93 L186 95 L184 100 L182 95 L177 93 L182 91 Z" fill="#fff9c4"/>
+        <path class="sparkle-a" d="M174 156 L176 161 L181 163 L176 165 L174 170 L172 165 L167 163 L172 161 Z" fill="#b3e5fc"/>
+        <circle class="sparkle-b" cx="46" cy="154" r="2.2" fill="#ffffff"/>
+        <circle class="sparkle-a" cx="168" cy="64" r="2" fill="#e0f7fa"/>
+      </g>
+    </svg>
+
+    <!-- 2. 2D ILLUSTRATED CARTOON CHARACTER (MALE / FEMALE) -->
+    <svg id="charSvg" style="display:none;" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
       <path id="femaleBackHair" style="display:none;" d="M44 100 C36 155, 42 195, 58 220 L162 220 C178 195, 184 155, 176 100 C172 44, 146 28, 110 28 C74 28, 48 44, 44 100 Z" fill="#231824"/>
 
       <g id="maleOutfit">
@@ -177,7 +378,8 @@
   <script>
     let voices = [];
     let lipTimer = null;
-    let currentChar = 'male';
+    let winkTimeout = null;
+    let currentChar = 'bhoot';
     let facingMode = 'user';
     let currentStream = null;
     let activeRec = null;
@@ -186,32 +388,54 @@
 
     try {
       const savedChar = localStorage.getItem('cv_char');
-      if (savedChar === 'female') applyChar('female');
-    } catch (e) {}
+      if (savedChar === 'male' || savedChar === 'female' || savedChar === 'bhoot') {
+        applyChar(savedChar);
+      } else {
+        applyChar('bhoot');
+      }
+    } catch (e) {
+      applyChar('bhoot');
+    }
 
     function applyChar(type) {
       currentChar = type;
-      const isF = (type === 'female');
-      document.getElementById('maleOutfit').style.display = isF ? 'none' : 'block';
-      document.getElementById('maleBackHair').style.display = isF ? 'none' : 'block';
-      document.getElementById('maleFrontHair').style.display = isF ? 'none' : 'block';
+      const bhootSvg = document.getElementById('bhootSvg');
+      const charSvg = document.getElementById('charSvg');
+      const btn = document.getElementById('charBtn');
 
-      document.getElementById('femaleOutfit').style.display = isF ? 'block' : 'none';
-      document.getElementById('femaleBackHair').style.display = isF ? 'block' : 'none';
-      document.getElementById('femaleFrontHair').style.display = isF ? 'block' : 'none';
-      document.getElementById('femaleEarrings').style.display = isF ? 'block' : 'none';
-      document.querySelectorAll('.femaleLash').forEach(el => el.style.display = isF ? 'block' : 'none');
+      if (type === 'bhoot') {
+        bhootSvg.style.display = 'block';
+        charSvg.style.display = 'none';
+        btn.innerText = '🧑 MALE';
+      } else {
+        bhootSvg.style.display = 'none';
+        charSvg.style.display = 'block';
+        const isF = (type === 'female');
+        document.getElementById('maleOutfit').style.display = isF ? 'none' : 'block';
+        document.getElementById('maleBackHair').style.display = isF ? 'none' : 'block';
+        document.getElementById('maleFrontHair').style.display = isF ? 'none' : 'block';
 
-      document.getElementById('browL').setAttribute('stroke-width', isF ? '3.5' : '5');
-      document.getElementById('browR').setAttribute('stroke-width', isF ? '3.5' : '5');
-      document.getElementById('mouthIdle').setAttribute('stroke', isF ? '#c63f5b' : '#8d3b3b');
-      document.getElementById('mouthCavity').setAttribute('stroke', isF ? '#d84a6a' : '#b74a4a');
+        document.getElementById('femaleOutfit').style.display = isF ? 'block' : 'none';
+        document.getElementById('femaleBackHair').style.display = isF ? 'block' : 'none';
+        document.getElementById('femaleFrontHair').style.display = isF ? 'block' : 'none';
+        document.getElementById('femaleEarrings').style.display = isF ? 'block' : 'none';
+        document.querySelectorAll('.femaleLash').forEach(el => el.style.display = isF ? 'block' : 'none');
 
-      document.getElementById('charBtn').innerText = isF ? '🧑 MALE' : '👩 FEMALE';
+        document.getElementById('browL').setAttribute('stroke-width', isF ? '3.5' : '5');
+        document.getElementById('browR').setAttribute('stroke-width', isF ? '3.5' : '5');
+        document.getElementById('mouthIdle').setAttribute('stroke', isF ? '#c63f5b' : '#8d3b3b');
+        document.getElementById('mouthCavity').setAttribute('stroke', isF ? '#d84a6a' : '#b74a4a');
+
+        btn.innerText = isF ? '👻 BHOOT' : '👩 FEMALE';
+      }
       try { localStorage.setItem('cv_char', type); } catch (e) {}
     }
 
-    function toggleChar() { applyChar(currentChar === 'male' ? 'female' : 'male'); }
+    function toggleChar() {
+      if (currentChar === 'bhoot') applyChar('male');
+      else if (currentChar === 'male') applyChar('female');
+      else applyChar('bhoot');
+    }
 
     function loadVoices() {
       voices = window.speechSynthesis.getVoices();
@@ -227,8 +451,49 @@
     window.speechSynthesis.onvoiceschanged = loadVoices;
     loadVoices();
 
+    /* Wink Controller for Cute Bhoot */
+    function setWink(active) {
+      const eyeR = document.getElementById('bhootEyeR');
+      const winkR = document.getElementById('bhootWinkR');
+      if (!eyeR || !winkR) return;
+      eyeR.style.display = active ? 'none' : 'block';
+      winkR.style.display = active ? 'block' : 'none';
+    }
+
+    function triggerWink(duration = 950) {
+      if (currentChar !== 'bhoot') return;
+      if (winkTimeout) clearTimeout(winkTimeout);
+      setWink(true);
+      winkTimeout = setTimeout(() => {
+        if (!document.getElementById('face').classList.contains('thinking')) {
+          setWink(false);
+        }
+      }, duration);
+    }
+
+    /* Occasional Playful Wink When Idle/Listening */
+    setInterval(() => {
+      if (currentChar === 'bhoot' && !isPaused && !isBusy) {
+        triggerWink(750);
+      }
+    }, 8500);
+
     function startLipSync() {
       stopLipSync();
+
+      // Cute Bhoot Lip-Sync
+      document.getElementById('bhootMouthIdle').style.display = 'none';
+      document.getElementById('bhootMouthTalk').style.display = 'block';
+      const bCavity = document.getElementById('bhootMouthCavity');
+      const bTongue = document.getElementById('bhootMouthTongue');
+      const bShapes = [
+        { rx: 9.5, ry: 4.5, ty: 142 },
+        { rx: 8.5, ry: 7.5, ty: 144.5 },
+        { rx: 6.0, ry: 6.5, ty: 143.5 },
+        { rx: 9.0, ry: 2.8, ty: 141 }
+      ];
+
+      // Male / Female Lip-Sync
       document.getElementById('mouthIdle').style.display = 'none';
       document.getElementById('mouthTalk').style.display = 'block';
       const cavity = document.getElementById('mouthCavity');
@@ -239,8 +504,14 @@
         { rx: 9,  ry: 10, ty: 144 },
         { rx: 14, ry: 4, ty: 140 }
       ];
+
       let idx = 0;
       lipTimer = setInterval(() => {
+        const bs = bShapes[idx % bShapes.length];
+        bCavity.setAttribute('rx', bs.rx);
+        bCavity.setAttribute('ry', bs.ry);
+        bTongue.setAttribute('cy', bs.ty);
+
         const s = shapes[idx % shapes.length];
         cavity.setAttribute('rx', s.rx);
         cavity.setAttribute('ry', s.ry);
@@ -251,12 +522,19 @@
 
     function stopLipSync() {
       if (lipTimer) { clearInterval(lipTimer); lipTimer = null; }
+      document.getElementById('bhootMouthTalk').style.display = 'none';
+      document.getElementById('bhootMouthIdle').style.display = 'block';
       document.getElementById('mouthTalk').style.display = 'none';
       document.getElementById('mouthIdle').style.display = 'block';
     }
 
     function setFace(state) {
       document.getElementById('face').className = 'avatar-ring ' + state;
+      if (state === 'thinking') {
+        setWink(true);
+      } else {
+        setWink(false);
+      }
       if (state === 'talking') startLipSync();
       else stopLipSync();
     }
@@ -318,6 +596,7 @@
         document.getElementById('reply').innerText = welcome;
         document.getElementById('msg').innerText = "Speaking...";
         speak(welcome);
+        setTimeout(() => triggerWink(900), 400);
       } catch (err) {
         document.getElementById('msg').innerText = "Camera Error: " + err.message;
       }
@@ -349,7 +628,11 @@
       const urlRegex = /(https?:\/\/[^\s]+)/gi;
       return text.split(urlRegex).map((part) => {
         if (/^https?:\/\//i.test(part)) {
-          return `<br><a href="${part}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:10px;padding:10px 18px;background:#00e676;color:#111;font-weight:bold;text-decoration:none;border-radius:20px;font-size:15px;">🔗 Open News Link ↗</a>`;
+          const isYouTube = /youtube\.com|youtu\.be/i.test(part);
+          const btnBg = isYouTube ? '#ff1744' : '#00e676';
+          const btnColor = isYouTube ? '#fff' : '#111';
+          const btnLabel = isYouTube ? '▶️ Open on YouTube ↗' : '🔗 Open News Link ↗';
+          return `<br><a href="${part}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:10px;padding:10px 18px;background:${btnBg};color:${btnColor};font-weight:bold;text-decoration:none;border-radius:20px;font-size:15px;">${btnLabel}</a>`;
         }
         return part
           .replace(/&/g, "&amp;")
@@ -391,6 +674,7 @@
         replyBox.innerText = instantGreeting;
         msg.innerText = "Speaking...";
         speak(instantGreeting);
+        triggerWink(850);
         return;
       }
 
@@ -406,12 +690,12 @@
         const img = c.toDataURL('image/jpeg', 0.6).split(',')[1];
 
         const now = new Date().toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'short' });
-        const prompt = `Rule: Your name is ChintuVision version 6, created by Chintu. Never say you are Gemini. Current local date and time: ${now}. Answer in 1 to 2 short, casual spoken sentences without markdown or asterisks. User asks: ${question}`;
+        const prompt = `Rule: Your name is ChintuVision version 6, created by Chintu. Never say you are Gemini. Do not output raw URLs. Current local date and time: ${now}. Answer in 1 to 2 short, casual spoken sentences without markdown or asterisks. User asks: ${question}`;
 
         const res = await fetch('/.netlify/functions/ask', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt, img })
+          body: JSON.stringify({ prompt, img, question })
         });
 
         const data = await res.json();
