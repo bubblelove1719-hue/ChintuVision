@@ -261,6 +261,35 @@
       else stopLipSync();
     }
 
+    function getTimeGreeting() {
+      const hour = new Date().getHours();
+      if (hour < 12) return "Good morning";
+      if (hour < 17) return "Good afternoon";
+      return "Good evening";
+    }
+
+    function matchGreeting(question) {
+      const clean = question.toLowerCase().replace(/[^\w\s]/g, "").trim();
+      if (clean.split(/\s+/).length > 5) return null;
+
+      if (/\b(as)?s+a+l+a+m+(\s*(u|o)?\s*(a|w)a?l[aei]+k+u+m+)?\b/.test(clean)) {
+        return "Walaikum assalam!";
+      }
+      if (/\b(jai|jay)?\s*(shree|shri|sri)\s*ram\b/.test(clean)) {
+        return "Jai Shree Ram!";
+      }
+      if (/\b(jai|jay)\s*(shree|shri|sri)?\s*krishna\b/.test(clean)) {
+        return "Jai Shree Krishna!";
+      }
+      if (/\bhar\s*har\s*mahadev\b/.test(clean)) {
+        return "Har Har Mahadev!";
+      }
+      if (/\bmahadev(\s+mahadev)?\b/.test(clean)) {
+        return "Mahadev! Mahadev!";
+      }
+      return null;
+    }
+
     async function wakeUp() {
       const label = facingMode === 'user' ? 'FRONT' : 'BACK';
       document.getElementById('msg').innerText = `Opening ${label} camera...`;
@@ -284,7 +313,11 @@
       document.getElementById('startOverlay').style.display = 'none';
       try {
         await wakeUp();
-        startListeningLoop();
+        const welcome = `Hey there, welcome! ${getTimeGreeting()}.`;
+        isBusy = true;
+        document.getElementById('reply').innerText = welcome;
+        document.getElementById('msg').innerText = "Speaking...";
+        speak(welcome);
       } catch (err) {
         document.getElementById('msg').innerText = "Camera Error: " + err.message;
       }
@@ -312,9 +345,26 @@
       }
     }
 
+    function formatReply(text) {
+      const urlRegex = /(https?:\/\/[^\s]+)/gi;
+      return text.split(urlRegex).map((part) => {
+        if (/^https?:\/\//i.test(part)) {
+          return `<br><a href="${part}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:10px;padding:10px 18px;background:#00e676;color:#111;font-weight:bold;text-decoration:none;border-radius:20px;font-size:15px;">🔗 Open News Link ↗</a>`;
+        }
+        return part
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }).join("");
+    }
+
     function speak(text) {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
+      const spokenText = text
+        .replace(/https?:\/\/[^\s]+/gi, "")
+        .trim()
+        .replace(/:\s*$/, ".");
+      const utter = new SpeechSynthesisUtterance(spokenText);
       const sel = document.getElementById('voiceSelect');
       if (voices[sel.value]) utter.voice = voices[sel.value];
       utter.onstart = () => setFace('talking');
@@ -335,6 +385,15 @@
       isBusy = true;
       const msg = document.getElementById('msg');
       const replyBox = document.getElementById('reply');
+
+      const instantGreeting = matchGreeting(question);
+      if (instantGreeting) {
+        replyBox.innerText = instantGreeting;
+        msg.innerText = "Speaking...";
+        speak(instantGreeting);
+        return;
+      }
+
       setFace('thinking');
       msg.innerText = `Looking & thinking: "${question}"...`;
 
@@ -358,7 +417,7 @@
         const data = await res.json();
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
 
-        replyBox.innerText = data.text;
+        replyBox.innerHTML = formatReply(data.text);
         msg.innerText = "Speaking...";
         speak(data.text);
       } catch (err) {
@@ -395,7 +454,6 @@
         }
       };
       rec.onend = () => {
-        // Auto-restart listening if not busy thinking/talking or paused
         if (!isBusy && !isPaused) setTimeout(startListeningLoop, 250);
       };
       try { rec.start(); } catch (e) {}
