@@ -188,14 +188,11 @@
         <g id="bhootEars">
           <ellipse cx="55" cy="116" rx="9" ry="12" fill="#e6f1fa" stroke="#c5d9eb" stroke-width="1.5"/>
           <ellipse cx="165" cy="116" rx="9" ry="12" fill="#e6f1fa" stroke="#c5d9eb" stroke-width="1.5"/>
-          <!-- Gold Ear Cuffs -->
           <rect x="46" y="110" width="7" height="3.2" rx="1.6" fill="#ffd54f" stroke="#e69c00" stroke-width="0.8"/>
           <rect x="167" y="110" width="7" height="3.2" rx="1.6" fill="#ffd54f" stroke="#e69c00" stroke-width="0.8"/>
-          <!-- Left Crescent & Star Earring -->
           <circle cx="53" cy="126" r="2.2" fill="none" stroke="#ffd54f" stroke-width="1.4"/>
           <line x1="53" y1="128" x2="53" y2="133" stroke="#ffd54f" stroke-width="1.2"/>
           <path d="M53 132 L54.3 135.5 L58 136.8 L54.3 138.1 L53 141.6 L51.7 138.1 L48 136.8 L51.7 135.5 Z" fill="#ffe082"/>
-          <!-- Right Crescent & Star Earring -->
           <circle cx="167" cy="126" r="2.2" fill="none" stroke="#ffd54f" stroke-width="1.4"/>
           <line x1="167" y1="128" x2="167" y2="133" stroke="#ffd54f" stroke-width="1.2"/>
           <path d="M167 132 L168.3 135.5 L172 136.8 L168.3 138.1 L167 141.6 L165.7 138.1 L162 136.8 L165.7 135.5 Z" fill="#ffe082"/>
@@ -212,7 +209,6 @@
         <path d="M55 114 C54 74, 82 56, 110 64 C138 56, 166 74, 165 114 C156 86, 134 74, 110 68 C86 74, 64 86, 55 114 Z" fill="url(#bhootHairGrad)"/>
         <path d="M62 104 C58 128, 62 152, 72 168 C66 150, 66 128, 70 110 Z" fill="#141822"/>
         <path d="M158 104 C162 128, 158 152, 148 168 C154 150, 154 128, 150 110 Z" fill="#141822"/>
-        <!-- Hair Shine Arcs -->
         <path d="M68 78 Q84 62 102 66" stroke="#607d8b" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.65"/>
         <path d="M118 66 Q136 62 152 78" stroke="#607d8b" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.65"/>
 
@@ -234,7 +230,7 @@
           <path d="M66 106 L60 101 M69 102 L65 97" stroke="#111520" stroke-width="2.6" stroke-linecap="round" fill="none"/>
         </g>
 
-        <!-- RIGHT STARRY GALAXY EYE (Supports Normal Blink + Cute Wink!) -->
+        <!-- RIGHT STARRY GALAXY EYE -->
         <g id="bhootEyeR" class="eye-group">
           <ellipse cx="137" cy="113" rx="16.5" ry="18.5" fill="url(#bhootEyeGrad)" stroke="#111520" stroke-width="2"/>
           <g id="bhootPupilR">
@@ -481,7 +477,6 @@
     function startLipSync() {
       stopLipSync();
 
-      // Cute Bhoot Lip-Sync
       document.getElementById('bhootMouthIdle').style.display = 'none';
       document.getElementById('bhootMouthTalk').style.display = 'block';
       const bCavity = document.getElementById('bhootMouthCavity');
@@ -493,7 +488,6 @@
         { rx: 9.0, ry: 2.8, ty: 141 }
       ];
 
-      // Male / Female Lip-Sync
       document.getElementById('mouthIdle').style.display = 'none';
       document.getElementById('mouthTalk').style.display = 'block';
       const cavity = document.getElementById('mouthCavity');
