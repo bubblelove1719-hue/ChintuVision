@@ -391,11 +391,7 @@
           <path d="M109,87 L107,106 Q110,109 114,106" fill="none" stroke="#b67752" stroke-width="1.8" stroke-linecap="round"/>
           <path d="M103,108 Q110,111 117,108" fill="none" stroke="#a66844" stroke-width="1.5" stroke-linecap="round"/>
 
-          <!-- ========================================================= -->
-          <!-- 5 SYNCED RED-LIP MOUTH STATES                             -->
-          <!-- ========================================================= -->
-
-          <!-- 1. CLOSED -->
+          <!-- 5 SYNCED RED-LIP MOUTH STATES -->
           <g id="mouth-closed">
             <path d="M95,124 Q104,119 110,121.5 Q116,119 125,124 Q117,125.5 110,125 Q103,125.5 95,124 Z" fill="url(#lipUpperGrad)"/>
             <path d="M95,124 Q110,133.5 125,124 Q117,125.5 110,125 Q103,125.5 95,124 Z" fill="url(#lipLowerGrad)"/>
@@ -403,7 +399,6 @@
             <ellipse cx="110" cy="128" rx="4.5" ry="1.1" fill="#ff8a98" opacity="0.45"/>
           </g>
 
-          <!-- 2. SMILE (Used during laughs and warm pauses) -->
           <g id="mouth-smile" style="display:none;">
             <path d="M92,122.5 Q103,118 110,120.5 Q117,118 128,122.5 Q118,124.5 110,124 Q102,124.5 92,122.5 Z" fill="url(#lipUpperGrad)"/>
             <path d="M96,123.5 Q110,127.5 124,123.5 Q117,125.5 103,125.5 Z" fill="#f8fafc"/>
@@ -411,7 +406,6 @@
             <ellipse cx="110" cy="129.5" rx="5" ry="1.2" fill="#ff8a98" opacity="0.45"/>
           </g>
 
-          <!-- 3. SLIGHT OPEN (E / I) -->
           <g id="mouth-slight" style="display:none;">
             <path d="M94,123.5 Q104,118.5 110,121 Q116,118.5 126,123.5 Q117,124 110,123.5 Q103,124 94,123.5 Z" fill="url(#lipUpperGrad)"/>
             <path d="M96,123.5 Q110,129.5 124,123.5 Q117,123.5 103,123.5 Z" fill="#4a0710"/>
@@ -419,7 +413,6 @@
             <path d="M94,123.5 Q110,135 126,123.5 Q118,129 110,129 Q102,129 94,123.5 Z" fill="url(#lipLowerGrad)"/>
           </g>
 
-          <!-- 4. WIDE OPEN (A / AA) -->
           <g id="mouth-wide" style="display:none;">
             <path d="M95,122.5 Q104,117.5 110,120 Q116,117.5 125,122.5 Q117,123 110,122.5 Q103,123 95,122.5 Z" fill="url(#lipUpperGrad)"/>
             <path d="M97,122.5 Q110,136 123,122.5 Q116,122.5 104,122.5 Z" fill="#3d050c"/>
@@ -428,7 +421,6 @@
             <path d="M95,122.5 Q110,141 125,122.5 Q118,134.5 110,134.5 Q102,134.5 95,122.5 Z" fill="url(#lipLowerGrad)"/>
           </g>
 
-          <!-- 5. ROUNDED (O / U) -->
           <g id="mouth-round" style="display:none;">
             <path d="M100,123 Q105,118 110,120 Q115,118 120,123 Q115,123.5 110,123 Q105,123.5 100,123 Z" fill="url(#lipUpperGrad)"/>
             <ellipse cx="110" cy="127.5" rx="6.2" ry="5.5" fill="#3d050c"/>
@@ -491,9 +483,7 @@
   const selfViewVideo = document.getElementById("selfViewVideo");
   const selfViewBtn = document.getElementById("selfViewBtn");
 
-  // =========================================================
-  // 1. VOICE & MOOD DROPDOWNS (Persisted in localStorage)
-  // =========================================================
+  // 1. VOICE & MOOD DROPDOWNS
   const savedMood = localStorage.getItem("ruhi_mood");
   if (savedMood && [...moodSelect.options].some((o) => o.value === savedMood)) {
     moodSelect.value = savedMood;
@@ -555,9 +545,7 @@
   window.speechSynthesis.onvoiceschanged = populateVoices;
   populateVoices();
 
-  // =========================================================
   // 2. NATURAL BLINKING & SYNCED RED-LIP MOUTH ENGINE
-  // =========================================================
   function scheduleBlink() {
     const delay = 2800 + Math.random() * 3400;
     setTimeout(() => {
@@ -632,9 +620,7 @@
     }, 1100);
   }
 
-  // =========================================================
-  // 3. SPEECH SYNTHESIS (Zero-Cost Local Voice)
-  // =========================================================
+  // 3. SPEECH SYNTHESIS
   function speakText(rawText) {
     window.speechSynthesis.cancel();
     stopListening();
@@ -676,9 +662,7 @@
     window.speechSynthesis.speak(utterance);
   }
 
-  // =========================================================
-  // 4. OPEN-SOURCE GLOBAL WAKE UP GREETING
-  // =========================================================
+  // 4. WAKE UP GREETING
   function wakeRuhi() {
     document.getElementById("startOverlay").style.display = "none";
     populateVoices();
@@ -693,20 +677,30 @@
     speakText(greeting);
   }
 
-  // =========================================================
   // 5. TOGGLEABLE LIVE SELF-VIEW PIP & COOL ECO-MODE SNAPSHOT
-  // =========================================================
-  async function startSelfViewStream() {
-    stopSelfViewStream();
+  async function getCameraStream(targetFacing) {
     try {
-      selfViewStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facingMode, width: { ideal: 320 }, height: { ideal: 240 } },
+      return await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: targetFacing }, width: { ideal: 320 }, height: { ideal: 240 } },
         audio: false
       });
+    } catch (_) {
+      return await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: targetFacing, width: { ideal: 320 }, height: { ideal: 240 } },
+        audio: false
+      });
+    }
+  }
+
+  async function startSelfViewStream() {
+    stopSelfViewStream();
+    await new Promise((r) => setTimeout(r, 200));
+    try {
+      selfViewStream = await getCameraStream(facingMode);
       selfViewVideo.srcObject = selfViewStream;
       selfViewVideo.style.transform = facingMode === "user" ? "scaleX(-1)" : "scaleX(1)";
-      await selfViewVideo.play();
       selfViewPip.style.display = "block";
+      await selfViewVideo.play();
       return true;
     } catch (err) {
       console.warn("Self-View camera unavailable:", err);
@@ -752,25 +746,19 @@
     const canvas = document.getElementById("snapCanvas");
     const ctx = canvas.getContext("2d");
 
-    // If Self-View PiP is active, grab directly from the live stream (zero delay, no camera conflict)
     if (isSelfViewOn && selfViewStream && selfViewVideo.readyState >= 2) {
       ctx.drawImage(selfViewVideo, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
       return dataUrl.split(",")[1];
     }
 
-    // Otherwise run Cool Eco-Mode: wake camera for 0.35s, capture, and shut down
     const video = document.getElementById("camVideo");
     let stream = null;
 
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facingMode, width: { ideal: 320 }, height: { ideal: 240 } },
-        audio: false
-      });
+      stream = await getCameraStream(facingMode);
       video.srcObject = stream;
       await video.play();
-
       await new Promise((r) => setTimeout(r, 350));
 
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -789,9 +777,7 @@
 
   window.addEventListener("beforeunload", stopSelfViewStream);
 
-  // =========================================================
   // 6. GLOBAL LANGUAGE STICKINESS & MOOD PROMPT BUILDER
-  // =========================================================
   function detectLanguagePreference(text) {
     const t = text.toLowerCase();
     if (/\b(odia|oriya)\b|kemiti|bhala achi|jay jagannath|jai jagannath/.test(t)) {
@@ -863,9 +849,7 @@
     );
   }
 
-  // =========================================================
   // 7. SPEECH RECOGNITION & SERVER CALL
-  // =========================================================
   function initRecognition() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
@@ -971,15 +955,17 @@
     }
   }
 
-  // =========================================================
-  // 8. UI CONTROLS (Cam Toggle, Pause, Save Chat, Reset)
-  // =========================================================
+  // 8. UI CONTROLS
   async function toggleCamera() {
     facingMode = facingMode === "user" ? "environment" : "user";
     document.getElementById("camBtn").textContent =
       facingMode === "user" ? "🔄 CAM: FRONT" : "🔄 CAM: BACK";
     if (isSelfViewOn) {
+      statusLine.textContent = `🔄 Switching to ${facingMode === "user" ? "front" : "back"} camera...`;
       await startSelfViewStream();
+      statusLine.textContent = `👁️ Self-View ON (${facingMode === "user" ? "Front" : "Back"} camera)`;
+    } else {
+      statusLine.textContent = `📷 Next snapshot will use ${facingMode === "user" ? "Front" : "Back"} camera`;
     }
   }
 
