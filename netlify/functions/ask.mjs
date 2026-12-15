@@ -14,7 +14,7 @@ export default async (req) => {
 
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
-    return Response.json({ error: "GEMINI_API_KEY is missing in Netlify settings." }, { status: 500 });
+    return Response.json({ error: "GEMINI_API_KEY is missing in Netlify environment variables." }, { status: 500 });
   }
 
   try {
@@ -51,9 +51,14 @@ export default async (req) => {
       });
     }
 
-    // 2. Google News RSS Headlines
+    // 2. Google News RSS Headlines (Global / World or India)
     if (qLower.includes("headline")) {
-      const rssRes = await fetch("https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en");
+      const isGlobal = /\b(world|global|international|us|usa|uk)\b/.test(qLower);
+      const rssUrl = isGlobal
+        ? "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en"
+        : "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en";
+
+      const rssRes = await fetch(rssUrl);
       const xml = await rssRes.text();
       const items = [...xml.matchAll(/<item>[\s\S]*?<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/gi)]
         .slice(0, 5)
@@ -77,10 +82,10 @@ export default async (req) => {
 
       if (qLower.includes("specific") || topicMatch) {
         if (topic && topic.toLowerCase() !== "news") {
-          const newsUrl = `https://news.google.com/search?q=${encodeURIComponent(topic)}&hl=en-IN&gl=IN&ceid=IN:en`;
+          const newsUrl = `https://news.google.com/search?q=${encodeURIComponent(topic)}`;
           return Response.json({ text: `Here is your news link for ${topic}: ${newsUrl}` });
         }
-        return Response.json({ text: "Sure! Say news about followed by your topic, for example, news about cricket." });
+        return Response.json({ text: "Sure! Say news about followed by your topic, for example, news about space." });
       }
       return Response.json({
         text: "Do you want today's headlines or news about a specific topic?"
@@ -125,7 +130,7 @@ export default async (req) => {
       return Response.json({ error: msg }, { status: res.status });
     }
 
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "I didn't catch that, Chintu. Say it again?";
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "I didn't catch that. Could you say it again?";
     return Response.json({ text });
   } catch (err) {
     return Response.json({ error: err.message }, { status: 500 });
