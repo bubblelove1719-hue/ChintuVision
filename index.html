@@ -1,1 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruhi v8.1.1 - ChintuVision Open Source</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    background: #0b0f17;
+    color: #f0f6fc;
+    text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 14px;
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
 
+  /* 1-Tap Wake Overlay */
+  #startOverlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #131b29 0%, #080b10 100%);
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 24px;
+  }
+  .wake-badge {
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    border: 3px solid #00e676;
+    background: #141d2b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 46px;
+    box-shadow: 0 0 28px rgba(0, 230, 118, 0.35);
+    animation: pulseRing 1.8s infinite;
+    margin-bottom: 18px;
+  }
+  @keyframes pulseRing {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(0, 230, 118, 0.3); }
+    50% { transform: scale(1.06); box-shadow: 0 0 36px rgba(0, 230, 118, 0.65); }
+  }
+
+  .header {
+    margin-bottom: 8px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 1.45rem;
+    letter-spacing: 0.5px;
+    color: #00e676;
+  }
+  .header p {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    color: #8b949e;
+  }
+
+  /* Voice & Mood Dropdowns */
+  .selectors-bar {
+    width: 100%;
+    max-width: 420px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 8px auto;
+  }
+  @media (max-width: 400px) {
+    .selectors-bar {
+      grid-template-columns: 1fr;
+    }
+  }
+  select {
+    width: 100%;
+    background: #161b22;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 0.82rem;
+    outline: none;
+  }
+  select#moodSelect {
+    border-color: #a855f7;
+    color: #f3e8ff;
+  }
+
+  /* Control Pills */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 6px auto 12px;
+    max-width: 450px;
+  }
+  button.pill {
+    border: 1px solid #30363d;
+    background: #161b22;
+    color: #e6edf3;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s, border-color 0.2s;
+  }
+  button.pill:active { transform: scale(0.96); }
+  button.pill.cam-btn { background: #1f2937; border-color: #38bdf8; color: #7dd3fc; }
+  button.pill.pip-btn { background: #172033; border-color: #64748b; color: #cbd5e1; }
+  button.pill.pip-btn.active { background: #0c4a6e; border-color: #38bdf8; color: #e0f2fe; box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
+  button.pill.pause-btn { background: #261c1c; border-color: #f87171; color: #fca5a5; }
+  button.pill.save-btn { background: #13261e; border-color: #34d399; color: #6ee7b7; }
+
+  /* Stage Wrapper (Holds Ruhi Portrait + Optional PiP Self-View) */
+  .stage-wrapper {
+    position: relative;
+    width: 264px;
+    height: 242px;
+    margin: 4px auto 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Layered 2D Digital Portrait Frame */
+  .avatar-stage {
+    position: relative;
+    width: 232px;
+    height: 232px;
+    border-radius: 50%;
+    padding: 5px;
+    background: #161b22;
+    border: 4px solid #00e676;
+    box-shadow: 0 0 24px rgba(0, 230, 118, 0.28);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  }
+  .avatar-stage.listening {
+    border-color: #ff5252;
+    box-shadow: 0 0 26px rgba(255, 82, 82, 0.45);
+  }
+  .avatar-stage.thinking {
+    border-color: #ffd740;
+    box-shadow: 0 0 26px rgba(255, 215, 64, 0.45);
+  }
+  .avatar-stage.speaking {
+    border-color: #00e676;
+    box-shadow: 0 0 32px rgba(0, 230, 118, 0.65);
+    transform: scale(1.02);
+  }
+  .avatar-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #233044 0%, #101622 100%);
+  }
+  .avatar-inner svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Corner Picture-in-Picture Self-View Box */
+  #selfViewPip {
+    display: none;
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 82px;
+    height: 108px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0f172a;
+    border: 2px solid #38bdf8;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+    z-index: 12;
+  }
+  #selfViewVideo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+  .pip-badge {
+    position: absolute;
+    bottom: 3px;
+    left: 4px;
+    background: rgba(8, 12, 20, 0.72);
+    color: #7dd3fc;
+    font-size: 0.58rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.4px;
+  }
+
+  /* Subtle Breathing Animation */
+  #ruhiHeadGroup {
+    transform-origin: 110px 140px;
+    animation: gentleBreath 4.2s ease-in-out infinite;
+  }
+  @keyframes gentleBreath {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-1.8px); }
+  }
+
+  /* Status & Subtitle Box */
+  #statusLine {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #9ca3af;
+    margin: 4px 0 10px;
+    min-height: 20px;
+  }
+  .chat-card {
+    width: 100%;
+    max-width: 440px;
+    background: #131923;
+    border: 1px solid #263042;
+    border-radius: 14px;
+    padding: 14px 16px;
+    text-align: left;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+  #heardLine {
+    font-size: 0.78rem;
+    color: #8b949e;
+    margin-bottom: 6px;
+    font-style: italic;
+  }
+  #replyLine {
+    font-size: 0.96rem;
+    line-height: 1.48;
+    color: #e6edf3;
+    word-break: break-word;
+  }
+  #actionLinkWrap {
+    margin-top: 10px;
+    display: none;
+  }
+  #actionLinkBtn {
+    display: inline-block;
+    background: #00e676;
+    color: #08120c;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.84rem;
+    padding: 8px 14px;
+    border-radius: 8px;
+  }
+
+  /* Off-screen Cool-Mode Video (Not display:none so Chrome never stalls .play()) */
+  #camVideo {
+    position: fixed;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    bottom: 0;
+    left: 0;
+  }
+  #snapCanvas { display: none; }
+</style>
+</head>
+<body>
+
+<!-- 1-Tap Start Overlay -->
+<div id="startOverlay" onclick="wakeRuhi()">
+  <div class="wake-badge">✨</div>
+  <h2 style="margin:0 0 6px; color:#00e676;">Tap Anywhere to Wake Ruhi v8.1</h2>
+  <p style="margin:0; color:#8b949e; font-size:0.9rem;">Open-Source Global AI • Synced Red Lips • Cool Eco-Mode</p>
+</div>
+
+<div class="header">
+  <h1>Ruhi v8.1</h1>
+  <p>Created by Chintu • Open-Source Visual & Voice AI (v8.1.1)</p>
+</div>
+
+<div class="selectors-bar">
+  <select id="voiceSelect" onchange="savePreferredVoice()" title="Select Voice"></select>
+  <select id="moodSelect" onchange="savePreferredMood()" title="Select Mood">
+    <option value="cheerful">😊 Mood: Cheerful & Playful</option>
+    <option value="sarcastic">😏 Mood: Witty & Sarcastic</option>
+    <option value="professional">🧠 Mood: Calm & Intelligent</option>
+  </select>
+</div>
+
+<div class="controls">
+  <button class="pill cam-btn" id="camBtn" onclick="toggleCamera()">🔄 CAM: FRONT</button>
+  <button class="pill pip-btn" id="selfViewBtn" onclick="toggleSelfView()">👁️ SELF-VIEW: OFF</button>
+  <button class="pill pause-btn" id="pauseBtn" onclick="togglePause()">⏸️ PAUSE</button>
+  <button class="pill save-btn" onclick="saveChat()">💾 SAVE CHAT</button>
+  <button class="pill" onclick="clearMemory()">🧹 RESET MEMORY</button>
+</div>
+
+<!-- Stage Wrapper: Layered 2D Digital Portrait + Optional Live PiP Self-View -->
+<div class="stage-wrapper">
+  <div class="avatar-stage" id="avatarStage">
+    <div class="avatar-inner">
+      <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="skinGrad" cx="50%" cy="42%" r="55%">
+            <stop offset="0%" stop-color="#eab896"/>
+            <stop offset="72%" stop-color="#d79b74"/>
+            <stop offset="100%" stop-color="#be7f58"/>
+          </radialGradient>
+          <linearGradient id="neckGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#b97952"/>
+            <stop offset="100%" stop-color="#d59972"/>
+          </linearGradient>
+          <linearGradient id="hairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1b181c"/>
+            <stop offset="50%" stop-color="#100e12"/>
+            <stop offset="100%" stop-color="#241f27"/>
+          </linearGradient>
+          <linearGradient id="topGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#174a45"/>
+            <stop offset="100%" stop-color="#0d2e2b"/>
+          </linearGradient>
+          <linearGradient id="lipUpperGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#9e1424"/>
+            <stop offset="100%" stop-color="#c91d32"/>
+          </linearGradient>
+          <linearGradient id="lipLowerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#d92338"/>
+            <stop offset="65%" stop-color="#b8172a"/>
+            <stop offset="100%" stop-color="#8c101f"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Back Hair Mass -->
+        <path d="M44,115 C36,158 38,198 52,220 L168,220 C182,198 184,158 176,115 C172,56 146,24 110,24 C74,24 48,56 44,115 Z" fill="url(#hairGrad)"/>
+
+        <!-- Shoulders & Emerald Top -->
+        <path d="M36,220 C42,184 68,172 90,168 L130,168 C152,172 178,184 184,220 Z" fill="url(#topGrad)"/>
+        <path d="M88,168 L110,196 L132,168" fill="none" stroke="#266e67" stroke-width="2.5"/>
+
+        <!-- Neck -->
+        <path d="M93,136 L93,172 C93,182 127,182 127,172 L127,136 Z" fill="url(#neckGrad)"/>
+        <ellipse cx="110" cy="144" rx="18" ry="8" fill="#9f623e" opacity="0.45"/>
+
+        <!-- Animated Head Group -->
+        <g id="ruhiHeadGroup">
+          <!-- Gold Hoop Earrings -->
+          <circle cx="62" cy="116" r="6.5" fill="none" stroke="#f2c96b" stroke-width="2.2"/>
+          <circle cx="158" cy="116" r="6.5" fill="none" stroke="#f2c96b" stroke-width="2.2"/>
+
+          <!-- Ears -->
+          <ellipse cx="63" cy="105" rx="5.5" ry="11" fill="#cf916a"/>
+          <ellipse cx="157" cy="105" rx="5.5" ry="11" fill="#cf916a"/>
+
+          <!-- Sculpted Face Contour -->
+          <path d="M65,86 C65,50 85,34 110,34 C135,34 155,50 155,86 C155,118 139,144 110,149 C81,144 65,118 65,86 Z" fill="url(#skinGrad)"/>
+
+          <!-- Soft Cheek Warmth -->
+          <ellipse cx="81" cy="108" rx="11" ry="6" fill="#d96b6b" opacity="0.16"/>
+          <ellipse cx="139" cy="108" rx="11" ry="6" fill="#d96b6b" opacity="0.16"/>
+
+          <!-- Eyebrows -->
+          <path d="M76,77 Q89,71 101,76" fill="none" stroke="#1e1718" stroke-width="3.1" stroke-linecap="round"/>
+          <path d="M119,76 Q131,71 144,77" fill="none" stroke="#1e1718" stroke-width="3.1" stroke-linecap="round"/>
+
+          <!-- Left Eye -->
+          <g id="eyeLeft">
+            <path d="M77,88 Q89,80 100,88 Q89,95 77,88 Z" fill="#f8fafc"/>
+            <circle cx="88.5" cy="88" r="4.8" fill="#2c1b14"/>
+            <circle cx="88.5" cy="88" r="2.3" fill="#090707"/>
+            <circle cx="90" cy="86.3" r="1.2" fill="#ffffff"/>
+            <path d="M76,88 Q89,79.5 101,88" fill="none" stroke="#141012" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- Right Eye -->
+          <g id="eyeRight">
+            <path d="M120,88 Q131,80 143,88 Q131,95 120,88 Z" fill="#f8fafc"/>
+            <circle cx="131.5" cy="88" r="4.8" fill="#2c1b14"/>
+            <circle cx="131.5" cy="88" r="2.3" fill="#090707"/>
+            <circle cx="133" cy="86.3" r="1.2" fill="#ffffff"/>
+            <path d="M119,88 Q131,79.5 144,88" fill="none" stroke="#141012" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- Blinking Eyelids -->
+          <g id="eyelidsClosed" style="display:none;">
+            <path d="M76,88 Q89,93 101,88" fill="none" stroke="#1e1718" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M119,88 Q131,93 144,88" fill="none" stroke="#1e1718" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+
+          <!-- Nose Bridge & Tip -->
+          <path d="M109,87 L107,106 Q110,109 114,106" fill="none" stroke="#b67752" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M103,108 Q110,111 117,108" fill="none" stroke="#a66844" stroke-width="1.5" stroke-linecap="round"/>
+
+          <!-- 5 SYNCED RED-LIP MOUTH STATES -->
+          <g id="mouth-closed">
+            <path d="M95,124 Q104,119 110,121.5 Q116,119 125,124 Q117,125.5 110,125 Q103,125.5 95,124 Z" fill="url(#lipUpperGrad)"/>
+            <path d="M95,124 Q110,133.5 125,124 Q117,125.5 110,125 Q103,125.5 95,124 Z" fill="url(#lipLowerGrad)"/>
+            <path d="M95,124 Q110,126 125,124" fill="none" stroke="#5e0914" stroke-width="1.3" stroke-linecap="round"/>
+            <ellipse cx="110" cy="128" rx="4.5" ry="1.1" fill="#ff8a98" opacity="0.45"/>
+          </g>
+
+          <g id="mouth-smile" style="display:none;">
+            <path d="M92,122.5 Q103,118 110,120.5 Q117,118 128,122.5 Q118,124.5 110,124 Q102,124.5 92,122.5 Z" fill="url(#lipUpperGrad)"/>
+            <path d="M96,123.5 Q110,127.5 124,123.5 Q117,125.5 103,125.5 Z" fill="#f8fafc"/>
+            <path d="M92,122.5 Q110,135 128,122.5 Q119,127.5 110,127.5 Q101,127.5 92,122.5 Z" fill="url(#lipLowerGrad)"/>
+            <ellipse cx="110" cy="129.5" rx="5" ry="1.2" fill="#ff8a98" opacity="0.45"/>
+          </g>
+
+          <g id="mouth-slight" style="display:none;">
+            <path d="M94,123.5 Q104,118.5 110,121 Q116,118.5 126,123.5 Q117,124 110,123.5 Q103,124 94,123.5 Z" fill="url(#lipUpperGrad)"/>
+            <path d="M96,123.5 Q110,129.5 124,123.5 Q117,123.5 103,123.5 Z" fill="#4a0710"/>
+            <path d="M99,123.6 Q110,125.8 121,123.6 Z" fill="#f1f5f9"/>
+            <path d="M94,123.5 Q110,135 126,123.5 Q118,129 110,129 Q102,129 94,123.5 Z" fill="url(#lipLowerGrad)"/>
+          </g>
+
+          <g id="mouth-wide" style="display:none;">
+            <path d="M95,122.5 Q104,117.5 110,120 Q116,117.5 125,122.5 Q117,123 110,122.5 Q103,123 95,122.5 Z" fill="url(#lipUpperGrad)"/>
+            <path d="M97,122.5 Q110,136 123,122.5 Q116,122.5 104,122.5 Z" fill="#3d050c"/>
+            <path d="M100,122.6 Q110,125 120,122.6 Z" fill="#f1f5f9"/>
+            <ellipse cx="110" cy="130.5" rx="6" ry="2.5" fill="#b83b4b"/>
+            <path d="M95,122.5 Q110,141 125,122.5 Q118,134.5 110,134.5 Q102,134.5 95,122.5 Z" fill="url(#lipLowerGrad)"/>
+          </g>
+
+          <g id="mouth-round" style="display:none;">
+            <path d="M100,123 Q105,118 110,120 Q115,118 120,123 Q115,123.5 110,123 Q105,123.5 100,123 Z" fill="url(#lipUpperGrad)"/>
+            <ellipse cx="110" cy="127.5" rx="6.2" ry="5.5" fill="#3d050c"/>
+            <path d="M100,123 Q110,139 120,123 Q115.5,132.5 110,132.5 Q104.5,132.5 100,123 Z" fill="url(#lipLowerGrad)"/>
+          </g>
+
+          <!-- Front Hair Framing & Soft Waves -->
+          <path d="M62,92 C60,48 84,26 114,27 C144,28 162,50 159,95 C156,74 146,56 130,48 C112,56 84,58 68,78 C65,83 63,88 62,92 Z" fill="url(#hairGrad)"/>
+          <path d="M62,88 C58,125 60,162 68,195 C52,175 46,138 52,95 Z" fill="url(#hairGrad)"/>
+          <path d="M158,88 C162,125 160,162 152,195 C168,175 174,138 168,95 Z" fill="url(#hairGrad)"/>
+          <path d="M84,38 Q106,33 128,41" fill="none" stroke="#3a3340" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Toggleable Corner PiP Self-View -->
+  <div id="selfViewPip" title="Live Self-View Preview">
+    <video id="selfViewVideo" autoplay playsinline muted></video>
+    <span class="pip-badge">YOU</span>
+  </div>
+</div>
+
+<div id="statusLine">Waiting to wake up...</div>
+
+<div class="chat-card">
+  <div id="heardLine">Say anything once Ruhi wakes up...</div>
+  <div id="replyLine">Tap the screen above to start Ruhi v8.1.</div>
+  <div id="actionLinkWrap">
+    <a id="actionLinkBtn" href="#" target="_blank" rel="noopener noreferrer">Open Link</a>
+  </div>
+</div>
+
+<video id="camVideo" playsinline muted></video>
+<canvas id="snapCanvas" width="320" height="240"></canvas>
+
+<script>
+  let facingMode = "user";
+  let isPaused = false;
+  let isSpeaking = false;
+  let isProcessing = false;
+  let isSelfViewOn = false;
+  let selfViewStream = null;
+  let recognition = null;
+  let recognitionLang = "en-IN";
+  let lipTimer = null;
+  let activeLanguage = "English";
+  let chatHistory = [];
+  let fullTranscript = [];
+
+  const statusLine = document.getElementById("statusLine");
+  const heardLine = document.getElementById("heardLine");
+  const replyLine = document.getElementById("replyLine");
+  const avatarStage = document.getElementById("avatarStage");
+  const voiceSelect = document.getElementById("voiceSelect");
+  const moodSelect = document.getElementById("moodSelect");
+  const actionLinkWrap = document.getElementById("actionLinkWrap");
+  const actionLinkBtn = document.getElementById("actionLinkBtn");
+  const selfViewPip = document.getElementById("selfViewPip");
+  const selfViewVideo = document.getElementById("selfViewVideo");
+  const selfViewBtn = document.getElementById("selfViewBtn");
+
+  // 1. VOICE & MOOD DROPDOWNS
+  const savedMood = localStorage.getItem("ruhi_mood");
+  if (savedMood && [...moodSelect.options].some((o) => o.value === savedMood)) {
+    moodSelect.value = savedMood;
+  }
+
+  function savePreferredMood() {
+    localStorage.setItem("ruhi_mood", moodSelect.value);
+    const label = moodSelect.options[moodSelect.selectedIndex].text;
+    statusLine.textContent = `Switched to ${label}`;
+  }
+
+  function populateVoices() {
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return;
+
+    const savedVoiceName = localStorage.getItem("ruhi_voice_name") || "";
+    voiceSelect.innerHTML = "";
+
+    const priorityRegex = /(en-IN|hi-IN|te-IN|gu-IN|bn-IN|or-IN|en-GB|en-US|India|Hindi|Heera|Neerja|Raveena|Zira)/i;
+    const pinned = voices.filter((v) => priorityRegex.test(v.lang + " " + v.name));
+    const others = voices.filter((v) => !priorityRegex.test(v.lang + " " + v.name));
+
+    if (pinned.length) {
+      const grpPinned = document.createElement("optgroup");
+      grpPinned.label = "★ Recommended Indian & Global English Voices";
+      pinned.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v.name;
+        opt.textContent = `${v.name} (${v.lang})`;
+        grpPinned.appendChild(opt);
+      });
+      voiceSelect.appendChild(grpPinned);
+    }
+
+    if (others.length) {
+      const grpOthers = document.createElement("optgroup");
+      grpOthers.label = "All Device Voices";
+      others.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v.name;
+        opt.textContent = `${v.name} (${v.lang})`;
+        grpOthers.appendChild(opt);
+      });
+      voiceSelect.appendChild(grpOthers);
+    }
+
+    if (savedVoiceName && [...voiceSelect.options].some((o) => o.value === savedVoiceName)) {
+      voiceSelect.value = savedVoiceName;
+    } else {
+      const bestFemale = pinned.find((v) => /(en-IN|hi-IN|Neerja|Heera|Raveena|Zira|Female)/i.test(v.lang + " " + v.name));
+      if (bestFemale) voiceSelect.value = bestFemale.name;
+    }
+  }
+
+  function savePreferredVoice() {
+    localStorage.setItem("ruhi_voice_name", voiceSelect.value);
+  }
+
+  window.speechSynthesis.onvoiceschanged = populateVoices;
+  populateVoices();
+
+  // 2. NATURAL BLINKING & SYNCED RED-LIP MOUTH ENGINE
+  function scheduleBlink() {
+    const delay = 2800 + Math.random() * 3400;
+    setTimeout(() => {
+      const eyelids = document.getElementById("eyelidsClosed");
+      const eyeL = document.getElementById("eyeLeft");
+      const eyeR = document.getElementById("eyeRight");
+      if (eyelids && eyeL && eyeR) {
+        eyeL.style.display = "none";
+        eyeR.style.display = "none";
+        eyelids.style.display = "inline";
+        setTimeout(() => {
+          eyelids.style.display = "none";
+          eyeL.style.display = "inline";
+          eyeR.style.display = "inline";
+          scheduleBlink();
+        }, 140);
+      }
+    }, delay);
+  }
+  scheduleBlink();
+
+  function setMouthShape(shape) {
+    const shapes = ["closed", "smile", "slight", "wide", "round"];
+    shapes.forEach((s) => {
+      const el = document.getElementById(`mouth-${s}`);
+      if (el) el.style.display = s === shape ? "inline" : "none";
+    });
+  }
+
+  function startLipSync(spokenText) {
+    stopLipSync();
+    const clean = spokenText.toLowerCase();
+    const isLaughing = /\b(ha\s*ha|haha|hehe)\b/.test(clean);
+    let idx = 0;
+
+    lipTimer = setInterval(() => {
+      if (!isSpeaking) {
+        stopLipSync();
+        return;
+      }
+      if (isLaughing && idx < 18) {
+        setMouthShape(idx % 2 === 0 ? "smile" : "wide");
+        idx++;
+        return;
+      }
+      if (idx >= clean.length) idx = 0;
+      const ch = clean[idx++];
+
+      if (ch === " " || ch === "," || ch === "." || ch === "!" || ch === "?" || ch === "m" || ch === "b" || ch === "p") {
+        setMouthShape("closed");
+      } else if (ch === "a") {
+        setMouthShape("wide");
+      } else if (ch === "o" || ch === "u") {
+        setMouthShape("round");
+      } else if (ch === "e" || ch === "i") {
+        setMouthShape("slight");
+      } else {
+        const pool = ["slight", "wide", "round", "closed"];
+        setMouthShape(pool[idx % pool.length]);
+      }
+    }, 105);
+  }
+
+  function stopLipSync() {
+    if (lipTimer) {
+      clearInterval(lipTimer);
+      lipTimer = null;
+    }
+    setMouthShape("smile");
+    setTimeout(() => {
+      if (!isSpeaking) setMouthShape("closed");
+    }, 1100);
+  }
+
+  // 3. SPEECH SYNTHESIS
+  function speakText(rawText) {
+    window.speechSynthesis.cancel();
+    stopListening();
+
+    const spokenClean = rawText.replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim();
+    const utterance = new SpeechSynthesisUtterance(spokenClean || rawText);
+
+    const voices = window.speechSynthesis.getVoices();
+    const chosen = voices.find((v) => v.name === voiceSelect.value);
+    if (chosen) utterance.voice = chosen;
+
+    utterance.rate = 1.02;
+    utterance.pitch = 1.06;
+
+    utterance.onstart = () => {
+      isSpeaking = true;
+      avatarStage.className = "avatar-stage speaking";
+      statusLine.textContent = "🟢 Ruhi is speaking...";
+      startLipSync(spokenClean);
+    };
+
+    utterance.onend = () => {
+      isSpeaking = false;
+      stopLipSync();
+      if (!isPaused) {
+        startListening();
+      } else {
+        avatarStage.className = "avatar-stage";
+        statusLine.textContent = "⏸️ Paused";
+      }
+    };
+
+    utterance.onerror = () => {
+      isSpeaking = false;
+      stopLipSync();
+      if (!isPaused) startListening();
+    };
+
+    window.speechSynthesis.speak(utterance);
+  }
+
+  // 4. WAKE UP GREETING
+  function wakeRuhi() {
+    document.getElementById("startOverlay").style.display = "none";
+    populateVoices();
+
+    const hr = new Date().getHours();
+    const timeGreeting = hr < 12 ? "good morning" : hr < 17 ? "good afternoon" : "good evening";
+    const greeting = `Hi there, ${timeGreeting}! I am Ruhi, created by Chintu, version 8.1. May I know your name?`;
+
+    replyLine.textContent = greeting;
+    logChat("Ruhi", greeting);
+    initRecognition();
+    speakText(greeting);
+  }
+
+  // 5. TOGGLEABLE LIVE SELF-VIEW PIP & ANTI-FREEZE COOL ECO-MODE SNAPSHOT
+  async function getCameraStream(targetFacing) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { exact: targetFacing }, width: { ideal: 320 }, height: { ideal: 240 } },
+        audio: false
+      });
+    } catch (_) {
+      return await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: targetFacing, width: { ideal: 320 }, height: { ideal: 240 } },
+        audio: false
+      });
+    }
+  }
+
+  async function startSelfViewStream() {
+    stopSelfViewStream();
+    await new Promise((r) => setTimeout(r, 200));
+    try {
+      selfViewStream = await getCameraStream(facingMode);
+      selfViewVideo.srcObject = selfViewStream;
+      selfViewVideo.style.transform = facingMode === "user" ? "scaleX(-1)" : "scaleX(1)";
+      selfViewPip.style.display = "block";
+      await selfViewVideo.play();
+      return true;
+    } catch (err) {
+      console.warn("Self-View camera unavailable:", err);
+      stopSelfViewStream();
+      return false;
+    }
+  }
+
+  function stopSelfViewStream() {
+    if (selfViewStream) {
+      selfViewStream.getTracks().forEach((track) => track.stop());
+      selfViewStream = null;
+    }
+    selfViewVideo.srcObject = null;
+    selfViewPip.style.display = "none";
+  }
+
+  async function toggleSelfView() {
+    if (!isSelfViewOn) {
+      statusLine.textContent = "📷 Opening Self-View preview...";
+      const ok = await startSelfViewStream();
+      if (ok) {
+        isSelfViewOn = true;
+        selfViewBtn.textContent = "👁️ SELF-VIEW: ON";
+        selfViewBtn.classList.add("active");
+        statusLine.textContent = "👁️ Self-View ON — two-way camera active";
+      } else {
+        isSelfViewOn = false;
+        selfViewBtn.textContent = "👁️ SELF-VIEW: OFF";
+        selfViewBtn.classList.remove("active");
+        statusLine.textContent = "⚠️ Camera permission denied or unavailable";
+      }
+    } else {
+      isSelfViewOn = false;
+      stopSelfViewStream();
+      selfViewBtn.textContent = "👁️ SELF-VIEW: OFF";
+      selfViewBtn.classList.remove("active");
+      statusLine.textContent = "🍃 Self-View OFF — Cool Eco-Mode active";
+    }
+  }
+
+  async function captureCoolSnapshot() {
+    const canvas = document.getElementById("snapCanvas");
+    const ctx = canvas.getContext("2d");
+
+    if (isSelfViewOn && selfViewStream && selfViewVideo.readyState >= 2) {
+      ctx.drawImage(selfViewVideo, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.72).split(",")[1];
+    }
+
+    const video = document.getElementById("camVideo");
+    let stream = null;
+
+    const snapTask = (async () => {
+      stream = await getCameraStream(facingMode);
+      video.srcObject = stream;
+      await video.play();
+      await new Promise((r) => setTimeout(r, 350));
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.72).split(",")[1];
+    })();
+
+    const timeoutTask = new Promise((resolve) => setTimeout(() => resolve(null), 3000));
+
+    try {
+      return await Promise.race([snapTask, timeoutTask]);
+    } catch (err) {
+      console.warn("Camera unavailable, continuing voice-only:", err);
+      return null;
+    } finally {
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+      video.srcObject = null;
+    }
+  }
+
+  window.addEventListener("beforeunload", stopSelfViewStream);
+
+  // 6. GLOBAL LANGUAGE STICKINESS & MOOD PROMPT BUILDER
+  function detectLanguagePreference(text) {
+    const t = text.toLowerCase();
+    if (/\b(odia|oriya)\b|kemiti|bhala achi|jay jagannath|jai jagannath/.test(t)) {
+      activeLanguage = "Romanized Odia";
+      recognitionLang = "en-IN";
+    } else if (/\btelugu\b|ela unnaru|baagunnara|cheppu|enti/.test(t)) {
+      activeLanguage = "Romanized Telugu";
+      recognitionLang = "en-IN";
+    } else if (/\bgujarati\b|kem cho|majama|su chale/.test(t)) {
+      activeLanguage = "Romanized Gujarati";
+      recognitionLang = "en-IN";
+    } else if (/\bbengali|bangla\b|kemon acho|bhalo achi/.test(t)) {
+      activeLanguage = "Romanized Bengali";
+      recognitionLang = "en-IN";
+    } else if (/\bhindi\b|kaise ho|kya hai|batao/.test(t)) {
+      activeLanguage = "Romanized Hindi";
+      recognitionLang = "en-IN";
+    } else if (/\bspanish|español\b|hola|como estas/.test(t)) {
+      activeLanguage = "Spanish";
+      recognitionLang = "es-ES";
+    } else if (/\bfrench|français\b|bonjour|comment ca va/.test(t)) {
+      activeLanguage = "French";
+      recognitionLang = "fr-FR";
+    } else if (/\barabic\b|marhaba|assalam/.test(t)) {
+      activeLanguage = "Arabic";
+      recognitionLang = "ar-SA";
+    } else if (/\bswahili\b|habari|jambo/.test(t)) {
+      activeLanguage = "Swahili";
+      recognitionLang = "sw-KE";
+    } else if (/\benglish\b|speak english/.test(t)) {
+      activeLanguage = "English";
+      recognitionLang = "en-IN";
+    }
+    if (recognition) recognition.lang = recognitionLang;
+  }
+
+  function getMoodInstruction() {
+    const mood = moodSelect.value;
+    if (mood === "sarcastic") {
+      return (
+        `MOOD — WITTY & SARCASTIC GENIUS MODE: Be super-intelligent, razor-sharp, witty, and playfully sarcastic. ` +
+        `Deliver clever observational humor and lighthearted roasts while keeping it fun, charming, and varied across turns.`
+      );
+    }
+    if (mood === "professional") {
+      return (
+        `MOOD — CALM & INTELLIGENT MODE: Be composed, thoughtful, polite, clear, and direct like an executive AI assistant.`
+      );
+    }
+    return (
+      `MOOD — CHEERFUL & PLAYFUL MODE: Be consistently warm, cheerful, sweet, friendly, and encouraging. ` +
+      `Never be moody or sarcastic in this mode, and never repeat jokes from earlier turns.`
+    );
+  }
+
+  function buildPrompt(userSpeech) {
+    detectLanguagePreference(userSpeech);
+    const moodRule = getMoodInstruction();
+
+    return (
+      `You are Ruhi (version 8.1), an open-source visual and voice AI assistant created by Chintu for users around the world. ` +
+      `Never call yourself ChintuVision or version 6. ` +
+      `${moodRule} ` +
+      `UNIVERSAL LAUGH RULE: Whenever the user asks you to laugh, immediately laugh out loud cheerfully starting with "Ha ha ha ha!" regardless of your current mood. ` +
+      `OPEN-USER & VISION RULE: Anyone in the world may be talking to you. Never assume the speaker is Chintu unless they tell you their name is Chintu. Remember the active speaker's name from the conversation. Inspect the camera image to identify the speaker's apparent gender so you address them naturally, use accurate gendered grammar in all languages, and notice if a different person steps in front of the camera. ` +
+      `LANGUAGE RULE: Active language preference is ${activeLanguage}. Reply in the language the user speaks or requests, and stay in ${activeLanguage} until they switch languages. If replying in Odia, Telugu, Gujarati, Bengali, or Hindi, ALWAYS write in clean Romanized script (English alphabet letters) and NEVER use native Unicode scripts so text-to-speech pronounces every word smoothly. ` +
+      `FORMATTING RULE: Reply in 1 to 2 short, natural spoken sentences with NO markdown, NO asterisks, and NO emojis. ` +
+      `User asks: ${userSpeech}`
+    );
+  }
+
+  // 7. SPEECH RECOGNITION & SERVER CALL (WITH 15s ANTI-FREEZE TIMEOUT)
+  function initRecognition() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      statusLine.textContent = "⚠️ Speech recognition not supported in this browser.";
+      return;
+    }
+
+    recognition = new SpeechRec();
+    recognition.lang = recognitionLang;
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      if (!isSpeaking && !isProcessing && !isPaused) {
+        avatarStage.className = "avatar-stage listening";
+        statusLine.textContent = "🔴 Watching & Listening... Just speak!";
+      }
+    };
+
+    recognition.onresult = async (event) => {
+      const transcript = event.results[0][0].transcript.trim();
+      if (!transcript) return;
+
+      heardLine.textContent = `You: "${transcript}"`;
+      logChat("User", transcript);
+      await handleUserTurn(transcript);
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error !== "aborted" && !isSpeaking && !isProcessing && !isPaused) {
+        setTimeout(() => startListening(), 400);
+      }
+    };
+
+    recognition.onend = () => {
+      if (!isSpeaking && !isProcessing && !isPaused) {
+        setTimeout(() => startListening(), 250);
+      }
+    };
+  }
+
+  function startListening() {
+    if (!recognition || isPaused || isSpeaking || isProcessing) return;
+    try {
+      recognition.start();
+    } catch (_) {}
+  }
+
+  function stopListening() {
+    if (!recognition) return;
+    try {
+      recognition.stop();
+    } catch (_) {}
+  }
+
+  async function handleUserTurn(userSpeech) {
+    isProcessing = true;
+    stopListening();
+    avatarStage.className = "avatar-stage thinking";
+    statusLine.textContent = "🟡 Snapping & Thinking...";
+    actionLinkWrap.style.display = "none";
+
+    const controller = new AbortController();
+    const fetchTimer = setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const imgBase64 = await captureCoolSnapshot();
+      const prompt = buildPrompt(userSpeech);
+
+      const res = await fetch("/.netlify/functions/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          prompt,
+          img: imgBase64,
+          question: userSpeech,
+          history: chatHistory
+        })
+      });
+
+      const data = await res.json();
+      const reply = data.text || data.error || "Sorry, something went wrong. Could you repeat that?";
+
+      chatHistory.push({ role: "user", text: userSpeech });
+      chatHistory.push({ role: "model", text: reply });
+      if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
+
+      replyLine.textContent = reply;
+      logChat("Ruhi", reply);
+
+      const urlMatch = reply.match(/https?:\/\/\S+/i);
+      if (urlMatch) {
+        const foundUrl = urlMatch[0];
+        actionLinkBtn.href = foundUrl;
+        actionLinkBtn.textContent = foundUrl.includes("youtube.com") ? "▶️ Open YouTube" : "🔗 Open News";
+        actionLinkWrap.style.display = "block";
+      }
+
+      isProcessing = false;
+      speakText(reply);
+    } catch (err) {
+      isProcessing = false;
+      const errMsg = err.name === "AbortError"
+        ? "That took too long. Please say that again."
+        : "Network hiccup. Please say that again.";
+      replyLine.textContent = errMsg;
+      speakText(errMsg);
+    } finally {
+      clearTimeout(fetchTimer);
+    }
+  }
+
+  // 8. UI CONTROLS
+  async function toggleCamera() {
+    facingMode = facingMode === "user" ? "environment" : "user";
+    document.getElementById("camBtn").textContent =
+      facingMode === "user" ? "🔄 CAM: FRONT" : "🔄 CAM: BACK";
+    if (isSelfViewOn) {
+      statusLine.textContent = `🔄 Switching to ${facingMode === "user" ? "front" : "back"} camera...`;
+      await startSelfViewStream();
+      statusLine.textContent = `👁️ Self-View ON (${facingMode === "user" ? "Front" : "Back"} camera)`;
+    } else {
+      statusLine.textContent = `📷 Next snapshot will use ${facingMode === "user" ? "Front" : "Back"} camera`;
+    }
+  }
+
+  function togglePause() {
+    isPaused = !isPaused;
+    isProcessing = false;
+    const btn = document.getElementById("pauseBtn");
+    if (isPaused) {
+      window.speechSynthesis.cancel();
+      stopLipSync();
+      stopListening();
+      btn.textContent = "▶️ RESUME";
+      avatarStage.className = "avatar-stage";
+      statusLine.textContent = "⏸️ Ruhi is paused";
+    } else {
+      btn.textContent = "⏸️ PAUSE";
+      startListening();
+    }
+  }
+
+  function logChat(sender, message) {
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    fullTranscript.push(`[${time}] ${sender}: ${message}`);
+  }
+
+  function saveChat() {
+    if (!fullTranscript.length) return;
+    const blob = new Blob([fullTranscript.join("\n\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const dateTag = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `Ruhi_Chat_${dateTag}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function clearMemory() {
+    chatHistory = [];
+    isProcessing = false;
+    activeLanguage = "English";
+    recognitionLang = "en-IN";
+    if (recognition) recognition.lang = recognitionLang;
+    statusLine.textContent = "🧹 Memory reset! Ready for a new visitor.";
+    setTimeout(() => {
+      if (!isPaused && !isSpeaking) startListening();
+    }, 1000);
+  }
+</script>
+</body>
+</html>
