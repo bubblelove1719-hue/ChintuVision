@@ -1,0 +1,24 @@
+# Ruhi v8.1 (ChintuVision) — Open-Source Visual & Voice AI Assistant
+
+**Created by Chintu** (`bubblelove1719-hue`)
+
+Ruhi is a lightweight, zero-lag, browser-based visual and voice AI assistant powered by **Gemini 2.5 Flash** and native Web Speech APIs. Built to run smoothly on everyday laptops and mobile phones without expensive cloud avatar APIs or GPU overheating.
+
+## Features
+- **Zero-Delay Red-Lip Sync:** Layered 2D digital portrait with 5 phoneme mouth states, natural eye blinking, and breathing micro-motions driven locally by `window.speechSynthesis`.
+- **Cool Eco-Mode Camera:** Wakes the camera for only `0.35s` (`320x240`) when you speak, then immediately shuts the camera off to prevent laptop heating and battery drain.
+- **User-Selectable Mood Dropdown:** Switch anytime between **Cheerful & Playful**, **Witty & Sarcastic (Genius Mode)**, and **Calm & Intelligent**—plus **Laugh on Command** in every mood.
+- **Open-User & Gender-Aware Vision:** Greets any visitor worldwide, learns their name for the session, and uses vision to adapt gendered grammar across languages.
+- **Global Multilingual Support:** Understands world languages and automatically outputs clean Romanized script for Odia, Telugu, Gujarati, Bengali, and Hindi so mobile text-to-speech engines pronounce words clearly.
+- **Built-In Utilities:** Instant YouTube search links, Google News headlines/topic links, rolling 8-turn memory, and one-click `.txt` chat export.
+
+## Deploy Your Own Free Copy in 3 Minutes
+1. **Fork or clone** this repository (`ChintuVision`) to your GitHub account.
+2. Get a free API key from [Google AI Studio](https://aistudio.google.com/).
+3. Import your forked repository into [Netlify](https://app.netlify.com/), go to **Site configuration → Environment variables**, and add:
+   - Key: `GEMINI_API_KEY`
+   - Value: *Your Google AI Studio API key*
+4. Redeploy your site and tap anywhere on the screen to wake Ruhi!
+
+## License
+Released under the **MIT License**. Free for anyone in the world to use, customize, and share.
