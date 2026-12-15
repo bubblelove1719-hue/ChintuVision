@@ -102,30 +102,42 @@
     justify-content: center;
     gap: 8px;
     margin: 6px auto 12px;
-    max-width: 440px;
+    max-width: 450px;
   }
   button.pill {
     border: 1px solid #30363d;
     background: #161b22;
     color: #e6edf3;
-    padding: 7px 13px;
+    padding: 7px 12px;
     border-radius: 20px;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.15s, background 0.2s, border-color 0.2s;
   }
   button.pill:active { transform: scale(0.96); }
   button.pill.cam-btn { background: #1f2937; border-color: #38bdf8; color: #7dd3fc; }
+  button.pill.pip-btn { background: #172033; border-color: #64748b; color: #cbd5e1; }
+  button.pill.pip-btn.active { background: #0c4a6e; border-color: #38bdf8; color: #e0f2fe; box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
   button.pill.pause-btn { background: #261c1c; border-color: #f87171; color: #fca5a5; }
   button.pill.save-btn { background: #13261e; border-color: #34d399; color: #6ee7b7; }
+
+  /* Stage Wrapper (Holds Ruhi Portrait + Optional PiP Self-View) */
+  .stage-wrapper {
+    position: relative;
+    width: 264px;
+    height: 242px;
+    margin: 4px auto 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 
   /* Layered 2D Digital Portrait Frame */
   .avatar-stage {
     position: relative;
     width: 232px;
     height: 232px;
-    margin: 6px auto 10px;
     border-radius: 50%;
     padding: 5px;
     background: #161b22;
@@ -159,6 +171,41 @@
     display: block;
   }
 
+  /* Corner Picture-in-Picture Self-View Box */
+  #selfViewPip {
+    display: none;
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 82px;
+    height: 108px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0f172a;
+    border: 2px solid #38bdf8;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+    z-index: 12;
+  }
+  #selfViewVideo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+  .pip-badge {
+    position: absolute;
+    bottom: 3px;
+    left: 4px;
+    background: rgba(8, 12, 20, 0.72);
+    color: #7dd3fc;
+    font-size: 0.58rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.4px;
+  }
+
   /* Subtle Breathing Animation */
   #ruhiHeadGroup {
     transform-origin: 110px 140px;
@@ -174,7 +221,7 @@
     font-size: 0.85rem;
     font-weight: 600;
     color: #9ca3af;
-    margin: 6px 0 10px;
+    margin: 4px 0 10px;
     min-height: 20px;
   }
   .chat-card {
@@ -214,8 +261,8 @@
     border-radius: 8px;
   }
 
-  /* Hidden Cool-Mode Video & Canvas */
-  video, canvas { display: none; }
+  /* Hidden Cool-Mode Snapshot Video & Canvas */
+  #camVideo, #snapCanvas { display: none; }
 </style>
 </head>
 <body>
@@ -243,156 +290,165 @@
 
 <div class="controls">
   <button class="pill cam-btn" id="camBtn" onclick="toggleCamera()">🔄 CAM: FRONT</button>
+  <button class="pill pip-btn" id="selfViewBtn" onclick="toggleSelfView()">👁️ SELF-VIEW: OFF</button>
   <button class="pill pause-btn" id="pauseBtn" onclick="togglePause()">⏸️ PAUSE</button>
   <button class="pill save-btn" onclick="saveChat()">💾 SAVE CHAT</button>
   <button class="pill" onclick="clearMemory()">🧹 RESET MEMORY</button>
 </div>
 
-<!-- Layered 2D Digital Portrait with Synced Red Lips -->
-<div class="avatar-stage" id="avatarStage">
-  <div class="avatar-inner">
-    <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="skinGrad" cx="50%" cy="42%" r="55%">
-          <stop offset="0%" stop-color="#eab896"/>
-          <stop offset="72%" stop-color="#d79b74"/>
-          <stop offset="100%" stop-color="#be7f58"/>
-        </radialGradient>
-        <linearGradient id="neckGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#b97952"/>
-          <stop offset="100%" stop-color="#d59972"/>
-        </linearGradient>
-        <linearGradient id="hairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#1b181c"/>
-          <stop offset="50%" stop-color="#100e12"/>
-          <stop offset="100%" stop-color="#241f27"/>
-        </linearGradient>
-        <linearGradient id="topGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#174a45"/>
-          <stop offset="100%" stop-color="#0d2e2b"/>
-        </linearGradient>
-        <linearGradient id="lipUpperGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#9e1424"/>
-          <stop offset="100%" stop-color="#c91d32"/>
-        </linearGradient>
-        <linearGradient id="lipLowerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#d92338"/>
-          <stop offset="65%" stop-color="#b8172a"/>
-          <stop offset="100%" stop-color="#8c101f"/>
-        </linearGradient>
-      </defs>
+<!-- Stage Wrapper: Layered 2D Digital Portrait + Optional Live PiP Self-View -->
+<div class="stage-wrapper">
+  <div class="avatar-stage" id="avatarStage">
+    <div class="avatar-inner">
+      <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="skinGrad" cx="50%" cy="42%" r="55%">
+            <stop offset="0%" stop-color="#eab896"/>
+            <stop offset="72%" stop-color="#d79b74"/>
+            <stop offset="100%" stop-color="#be7f58"/>
+          </radialGradient>
+          <linearGradient id="neckGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#b97952"/>
+            <stop offset="100%" stop-color="#d59972"/>
+          </linearGradient>
+          <linearGradient id="hairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1b181c"/>
+            <stop offset="50%" stop-color="#100e12"/>
+            <stop offset="100%" stop-color="#241f27"/>
+          </linearGradient>
+          <linearGradient id="topGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#174a45"/>
+            <stop offset="100%" stop-color="#0d2e2b"/>
+          </linearGradient>
+          <linearGradient id="lipUpperGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#9e1424"/>
+            <stop offset="100%" stop-color="#c91d32"/>
+          </linearGradient>
+          <linearGradient id="lipLowerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#d92338"/>
+            <stop offset="65%" stop-color="#b8172a"/>
+            <stop offset="100%" stop-color="#8c101f"/>
+          </linearGradient>
+        </defs>
 
-      <!-- Back Hair Mass -->
-      <path d="M44,115 C36,158 38,198 52,220 L168,220 C182,198 184,158 176,115 C172,56 146,24 110,24 C74,24 48,56 44,115 Z" fill="url(#hairGrad)"/>
+        <!-- Back Hair Mass -->
+        <path d="M44,115 C36,158 38,198 52,220 L168,220 C182,198 184,158 176,115 C172,56 146,24 110,24 C74,24 48,56 44,115 Z" fill="url(#hairGrad)"/>
 
-      <!-- Shoulders & Emerald Top -->
-      <path d="M36,220 C42,184 68,172 90,168 L130,168 C152,172 178,184 184,220 Z" fill="url(#topGrad)"/>
-      <path d="M88,168 L110,196 L132,168" fill="none" stroke="#266e67" stroke-width="2.5"/>
+        <!-- Shoulders & Emerald Top -->
+        <path d="M36,220 C42,184 68,172 90,168 L130,168 C152,172 178,184 184,220 Z" fill="url(#topGrad)"/>
+        <path d="M88,168 L110,196 L132,168" fill="none" stroke="#266e67" stroke-width="2.5"/>
 
-      <!-- Neck -->
-      <path d="M93,136 L93,172 C93,182 127,182 127,172 L127,136 Z" fill="url(#neckGrad)"/>
-      <ellipse cx="110" cy="144" rx="18" ry="8" fill="#9f623e" opacity="0.45"/>
+        <!-- Neck -->
+        <path d="M93,136 L93,172 C93,182 127,182 127,172 L127,136 Z" fill="url(#neckGrad)"/>
+        <ellipse cx="110" cy="144" rx="18" ry="8" fill="#9f623e" opacity="0.45"/>
 
-      <!-- Animated Head Group -->
-      <g id="ruhiHeadGroup">
-        <!-- Gold Hoop Earrings -->
-        <circle cx="62" cy="116" r="6.5" fill="none" stroke="#f2c96b" stroke-width="2.2"/>
-        <circle cx="158" cy="116" r="6.5" fill="none" stroke="#f2c96b" stroke-width="2.2"/>
+        <!-- Animated Head Group -->
+        <g id="ruhiHeadGroup">
+          <!-- Gold Hoop Earrings -->
+          <circle cx="62" cy="116" r="6.5" fill="none" stroke="#f2c96b" stroke-width="2.2"/>
+          <circle cx="158" cy="116" r="6.5" fill="none" stroke="#f2c96b" stroke-width="2.2"/>
 
-        <!-- Ears -->
-        <ellipse cx="63" cy="105" rx="5.5" ry="11" fill="#cf916a"/>
-        <ellipse cx="157" cy="105" rx="5.5" ry="11" fill="#cf916a"/>
+          <!-- Ears -->
+          <ellipse cx="63" cy="105" rx="5.5" ry="11" fill="#cf916a"/>
+          <ellipse cx="157" cy="105" rx="5.5" ry="11" fill="#cf916a"/>
 
-        <!-- Sculpted Face Contour -->
-        <path d="M65,86 C65,50 85,34 110,34 C135,34 155,50 155,86 C155,118 139,144 110,149 C81,144 65,118 65,86 Z" fill="url(#skinGrad)"/>
+          <!-- Sculpted Face Contour -->
+          <path d="M65,86 C65,50 85,34 110,34 C135,34 155,50 155,86 C155,118 139,144 110,149 C81,144 65,118 65,86 Z" fill="url(#skinGrad)"/>
 
-        <!-- Soft Cheek Warmth -->
-        <ellipse cx="81" cy="108" rx="11" ry="6" fill="#d96b6b" opacity="0.16"/>
-        <ellipse cx="139" cy="108" rx="11" ry="6" fill="#d96b6b" opacity="0.16"/>
+          <!-- Soft Cheek Warmth -->
+          <ellipse cx="81" cy="108" rx="11" ry="6" fill="#d96b6b" opacity="0.16"/>
+          <ellipse cx="139" cy="108" rx="11" ry="6" fill="#d96b6b" opacity="0.16"/>
 
-        <!-- Eyebrows -->
-        <path d="M76,77 Q89,71 101,76" fill="none" stroke="#1e1718" stroke-width="3.1" stroke-linecap="round"/>
-        <path d="M119,76 Q131,71 144,77" fill="none" stroke="#1e1718" stroke-width="3.1" stroke-linecap="round"/>
+          <!-- Eyebrows -->
+          <path d="M76,77 Q89,71 101,76" fill="none" stroke="#1e1718" stroke-width="3.1" stroke-linecap="round"/>
+          <path d="M119,76 Q131,71 144,77" fill="none" stroke="#1e1718" stroke-width="3.1" stroke-linecap="round"/>
 
-        <!-- Left Eye -->
-        <g id="eyeLeft">
-          <path d="M77,88 Q89,80 100,88 Q89,95 77,88 Z" fill="#f8fafc"/>
-          <circle cx="88.5" cy="88" r="4.8" fill="#2c1b14"/>
-          <circle cx="88.5" cy="88" r="2.3" fill="#090707"/>
-          <circle cx="90" cy="86.3" r="1.2" fill="#ffffff"/>
-          <path d="M76,88 Q89,79.5 101,88" fill="none" stroke="#141012" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Left Eye -->
+          <g id="eyeLeft">
+            <path d="M77,88 Q89,80 100,88 Q89,95 77,88 Z" fill="#f8fafc"/>
+            <circle cx="88.5" cy="88" r="4.8" fill="#2c1b14"/>
+            <circle cx="88.5" cy="88" r="2.3" fill="#090707"/>
+            <circle cx="90" cy="86.3" r="1.2" fill="#ffffff"/>
+            <path d="M76,88 Q89,79.5 101,88" fill="none" stroke="#141012" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- Right Eye -->
+          <g id="eyeRight">
+            <path d="M120,88 Q131,80 143,88 Q131,95 120,88 Z" fill="#f8fafc"/>
+            <circle cx="131.5" cy="88" r="4.8" fill="#2c1b14"/>
+            <circle cx="131.5" cy="88" r="2.3" fill="#090707"/>
+            <circle cx="133" cy="86.3" r="1.2" fill="#ffffff"/>
+            <path d="M119,88 Q131,79.5 144,88" fill="none" stroke="#141012" stroke-width="2.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- Blinking Eyelids -->
+          <g id="eyelidsClosed" style="display:none;">
+            <path d="M76,88 Q89,93 101,88" fill="none" stroke="#1e1718" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M119,88 Q131,93 144,88" fill="none" stroke="#1e1718" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+
+          <!-- Nose Bridge & Tip -->
+          <path d="M109,87 L107,106 Q110,109 114,106" fill="none" stroke="#b67752" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M103,108 Q110,111 117,108" fill="none" stroke="#a66844" stroke-width="1.5" stroke-linecap="round"/>
+
+          <!-- ========================================================= -->
+          <!-- 5 SYNCED RED-LIP MOUTH STATES                             -->
+          <!-- ========================================================= -->
+
+          <!-- 1. CLOSED -->
+          <g id="mouth-closed">
+            <path d="M95,124 Q104,119 110,121.5 Q116,119 125,124 Q117,125.5 110,125 Q103,125.5 95,124 Z" fill="url(#lipUpperGrad)"/>
+            <path d="M95,124 Q110,133.5 125,124 Q117,125.5 110,125 Q103,125.5 95,124 Z" fill="url(#lipLowerGrad)"/>
+            <path d="M95,124 Q110,126 125,124" fill="none" stroke="#5e0914" stroke-width="1.3" stroke-linecap="round"/>
+            <ellipse cx="110" cy="128" rx="4.5" ry="1.1" fill="#ff8a98" opacity="0.45"/>
+          </g>
+
+          <!-- 2. SMILE (Used during laughs and warm pauses) -->
+          <g id="mouth-smile" style="display:none;">
+            <path d="M92,122.5 Q103,118 110,120.5 Q117,118 128,122.5 Q118,124.5 110,124 Q102,124.5 92,122.5 Z" fill="url(#lipUpperGrad)"/>
+            <path d="M96,123.5 Q110,127.5 124,123.5 Q117,125.5 103,125.5 Z" fill="#f8fafc"/>
+            <path d="M92,122.5 Q110,135 128,122.5 Q119,127.5 110,127.5 Q101,127.5 92,122.5 Z" fill="url(#lipLowerGrad)"/>
+            <ellipse cx="110" cy="129.5" rx="5" ry="1.2" fill="#ff8a98" opacity="0.45"/>
+          </g>
+
+          <!-- 3. SLIGHT OPEN (E / I) -->
+          <g id="mouth-slight" style="display:none;">
+            <path d="M94,123.5 Q104,118.5 110,121 Q116,118.5 126,123.5 Q117,124 110,123.5 Q103,124 94,123.5 Z" fill="url(#lipUpperGrad)"/>
+            <path d="M96,123.5 Q110,129.5 124,123.5 Q117,123.5 103,123.5 Z" fill="#4a0710"/>
+            <path d="M99,123.6 Q110,125.8 121,123.6 Z" fill="#f1f5f9"/>
+            <path d="M94,123.5 Q110,135 126,123.5 Q118,129 110,129 Q102,129 94,123.5 Z" fill="url(#lipLowerGrad)"/>
+          </g>
+
+          <!-- 4. WIDE OPEN (A / AA) -->
+          <g id="mouth-wide" style="display:none;">
+            <path d="M95,122.5 Q104,117.5 110,120 Q116,117.5 125,122.5 Q117,123 110,122.5 Q103,123 95,122.5 Z" fill="url(#lipUpperGrad)"/>
+            <path d="M97,122.5 Q110,136 123,122.5 Q116,122.5 104,122.5 Z" fill="#3d050c"/>
+            <path d="M100,122.6 Q110,125 120,122.6 Z" fill="#f1f5f9"/>
+            <ellipse cx="110" cy="130.5" rx="6" ry="2.5" fill="#b83b4b"/>
+            <path d="M95,122.5 Q110,141 125,122.5 Q118,134.5 110,134.5 Q102,134.5 95,122.5 Z" fill="url(#lipLowerGrad)"/>
+          </g>
+
+          <!-- 5. ROUNDED (O / U) -->
+          <g id="mouth-round" style="display:none;">
+            <path d="M100,123 Q105,118 110,120 Q115,118 120,123 Q115,123.5 110,123 Q105,123.5 100,123 Z" fill="url(#lipUpperGrad)"/>
+            <ellipse cx="110" cy="127.5" rx="6.2" ry="5.5" fill="#3d050c"/>
+            <path d="M100,123 Q110,139 120,123 Q115.5,132.5 110,132.5 Q104.5,132.5 100,123 Z" fill="url(#lipLowerGrad)"/>
+          </g>
+
+          <!-- Front Hair Framing & Soft Waves -->
+          <path d="M62,92 C60,48 84,26 114,27 C144,28 162,50 159,95 C156,74 146,56 130,48 C112,56 84,58 68,78 C65,83 63,88 62,92 Z" fill="url(#hairGrad)"/>
+          <path d="M62,88 C58,125 60,162 68,195 C52,175 46,138 52,95 Z" fill="url(#hairGrad)"/>
+          <path d="M158,88 C162,125 160,162 152,195 C168,175 174,138 168,95 Z" fill="url(#hairGrad)"/>
+          <path d="M84,38 Q106,33 128,41" fill="none" stroke="#3a3340" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
         </g>
+      </svg>
+    </div>
+  </div>
 
-        <!-- Right Eye -->
-        <g id="eyeRight">
-          <path d="M120,88 Q131,80 143,88 Q131,95 120,88 Z" fill="#f8fafc"/>
-          <circle cx="131.5" cy="88" r="4.8" fill="#2c1b14"/>
-          <circle cx="131.5" cy="88" r="2.3" fill="#090707"/>
-          <circle cx="133" cy="86.3" r="1.2" fill="#ffffff"/>
-          <path d="M119,88 Q131,79.5 144,88" fill="none" stroke="#141012" stroke-width="2.2" stroke-linecap="round"/>
-        </g>
-
-        <!-- Blinking Eyelids -->
-        <g id="eyelidsClosed" style="display:none;">
-          <path d="M76,88 Q89,93 101,88" fill="none" stroke="#1e1718" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M119,88 Q131,93 144,88" fill="none" stroke="#1e1718" stroke-width="2.6" stroke-linecap="round"/>
-        </g>
-
-        <!-- Nose Bridge & Tip -->
-        <path d="M109,87 L107,106 Q110,109 114,106" fill="none" stroke="#b67752" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M103,108 Q110,111 117,108" fill="none" stroke="#a66844" stroke-width="1.5" stroke-linecap="round"/>
-
-        <!-- ========================================================= -->
-        <!-- 5 SYNCED RED-LIP MOUTH STATES                             -->
-        <!-- ========================================================= -->
-
-        <!-- 1. CLOSED -->
-        <g id="mouth-closed">
-          <path d="M95,124 Q104,119 110,121.5 Q116,119 125,124 Q117,125.5 110,125 Q103,125.5 95,124 Z" fill="url(#lipUpperGrad)"/>
-          <path d="M95,124 Q110,133.5 125,124 Q117,125.5 110,125 Q103,125.5 95,124 Z" fill="url(#lipLowerGrad)"/>
-          <path d="M95,124 Q110,126 125,124" fill="none" stroke="#5e0914" stroke-width="1.3" stroke-linecap="round"/>
-          <ellipse cx="110" cy="128" rx="4.5" ry="1.1" fill="#ff8a98" opacity="0.45"/>
-        </g>
-
-        <!-- 2. SMILE (Used during laughs and warm pauses) -->
-        <g id="mouth-smile" style="display:none;">
-          <path d="M92,122.5 Q103,118 110,120.5 Q117,118 128,122.5 Q118,124.5 110,124 Q102,124.5 92,122.5 Z" fill="url(#lipUpperGrad)"/>
-          <path d="M96,123.5 Q110,127.5 124,123.5 Q117,125.5 103,125.5 Z" fill="#f8fafc"/>
-          <path d="M92,122.5 Q110,135 128,122.5 Q119,127.5 110,127.5 Q101,127.5 92,122.5 Z" fill="url(#lipLowerGrad)"/>
-          <ellipse cx="110" cy="129.5" rx="5" ry="1.2" fill="#ff8a98" opacity="0.45"/>
-        </g>
-
-        <!-- 3. SLIGHT OPEN (E / I) -->
-        <g id="mouth-slight" style="display:none;">
-          <path d="M94,123.5 Q104,118.5 110,121 Q116,118.5 126,123.5 Q117,124 110,123.5 Q103,124 94,123.5 Z" fill="url(#lipUpperGrad)"/>
-          <path d="M96,123.5 Q110,129.5 124,123.5 Q117,123.5 103,123.5 Z" fill="#4a0710"/>
-          <path d="M99,123.6 Q110,125.8 121,123.6 Z" fill="#f1f5f9"/>
-          <path d="M94,123.5 Q110,135 126,123.5 Q118,129 110,129 Q102,129 94,123.5 Z" fill="url(#lipLowerGrad)"/>
-        </g>
-
-        <!-- 4. WIDE OPEN (A / AA) -->
-        <g id="mouth-wide" style="display:none;">
-          <path d="M95,122.5 Q104,117.5 110,120 Q116,117.5 125,122.5 Q117,123 110,122.5 Q103,123 95,122.5 Z" fill="url(#lipUpperGrad)"/>
-          <path d="M97,122.5 Q110,136 123,122.5 Q116,122.5 104,122.5 Z" fill="#3d050c"/>
-          <path d="M100,122.6 Q110,125 120,122.6 Z" fill="#f1f5f9"/>
-          <ellipse cx="110" cy="130.5" rx="6" ry="2.5" fill="#b83b4b"/>
-          <path d="M95,122.5 Q110,141 125,122.5 Q118,134.5 110,134.5 Q102,134.5 95,122.5 Z" fill="url(#lipLowerGrad)"/>
-        </g>
-
-        <!-- 5. ROUNDED (O / U) -->
-        <g id="mouth-round" style="display:none;">
-          <path d="M100,123 Q105,118 110,120 Q115,118 120,123 Q115,123.5 110,123 Q105,123.5 100,123 Z" fill="url(#lipUpperGrad)"/>
-          <ellipse cx="110" cy="127.5" rx="6.2" ry="5.5" fill="#3d050c"/>
-          <path d="M100,123 Q110,139 120,123 Q115.5,132.5 110,132.5 Q104.5,132.5 100,123 Z" fill="url(#lipLowerGrad)"/>
-        </g>
-
-        <!-- Front Hair Framing & Soft Waves -->
-        <path d="M62,92 C60,48 84,26 114,27 C144,28 162,50 159,95 C156,74 146,56 130,48 C112,56 84,58 68,78 C65,83 63,88 62,92 Z" fill="url(#hairGrad)"/>
-        <path d="M62,88 C58,125 60,162 68,195 C52,175 46,138 52,95 Z" fill="url(#hairGrad)"/>
-        <path d="M158,88 C162,125 160,162 152,195 C168,175 174,138 168,95 Z" fill="url(#hairGrad)"/>
-        <path d="M84,38 Q106,33 128,41" fill="none" stroke="#3a3340" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
-      </g>
-    </svg>
+  <!-- Toggleable Corner PiP Self-View -->
+  <div id="selfViewPip" title="Live Self-View Preview">
+    <video id="selfViewVideo" autoplay playsinline muted></video>
+    <span class="pip-badge">YOU</span>
   </div>
 </div>
 
@@ -414,6 +470,8 @@
   let isPaused = false;
   let isSpeaking = false;
   let isProcessing = false;
+  let isSelfViewOn = false;
+  let selfViewStream = null;
   let recognition = null;
   let recognitionLang = "en-IN";
   let lipTimer = null;
@@ -429,6 +487,9 @@
   const moodSelect = document.getElementById("moodSelect");
   const actionLinkWrap = document.getElementById("actionLinkWrap");
   const actionLinkBtn = document.getElementById("actionLinkBtn");
+  const selfViewPip = document.getElementById("selfViewPip");
+  const selfViewVideo = document.getElementById("selfViewVideo");
+  const selfViewBtn = document.getElementById("selfViewBtn");
 
   // =========================================================
   // 1. VOICE & MOOD DROPDOWNS (Persisted in localStorage)
@@ -633,12 +694,73 @@
   }
 
   // =========================================================
-  // 5. COOL ECO-MODE SNAPSHOT (Opens Cam for 0.35s, Then Stops)
+  // 5. TOGGLEABLE LIVE SELF-VIEW PIP & COOL ECO-MODE SNAPSHOT
   // =========================================================
+  async function startSelfViewStream() {
+    stopSelfViewStream();
+    try {
+      selfViewStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facingMode, width: { ideal: 320 }, height: { ideal: 240 } },
+        audio: false
+      });
+      selfViewVideo.srcObject = selfViewStream;
+      selfViewVideo.style.transform = facingMode === "user" ? "scaleX(-1)" : "scaleX(1)";
+      await selfViewVideo.play();
+      selfViewPip.style.display = "block";
+      return true;
+    } catch (err) {
+      console.warn("Self-View camera unavailable:", err);
+      stopSelfViewStream();
+      return false;
+    }
+  }
+
+  function stopSelfViewStream() {
+    if (selfViewStream) {
+      selfViewStream.getTracks().forEach((track) => track.stop());
+      selfViewStream = null;
+    }
+    selfViewVideo.srcObject = null;
+    selfViewPip.style.display = "none";
+  }
+
+  async function toggleSelfView() {
+    if (!isSelfViewOn) {
+      statusLine.textContent = "📷 Opening Self-View preview...";
+      const ok = await startSelfViewStream();
+      if (ok) {
+        isSelfViewOn = true;
+        selfViewBtn.textContent = "👁️ SELF-VIEW: ON";
+        selfViewBtn.classList.add("active");
+        statusLine.textContent = "👁️ Self-View ON — two-way camera active";
+      } else {
+        isSelfViewOn = false;
+        selfViewBtn.textContent = "👁️ SELF-VIEW: OFF";
+        selfViewBtn.classList.remove("active");
+        statusLine.textContent = "⚠️ Camera permission denied or unavailable";
+      }
+    } else {
+      isSelfViewOn = false;
+      stopSelfViewStream();
+      selfViewBtn.textContent = "👁️ SELF-VIEW: OFF";
+      selfViewBtn.classList.remove("active");
+      statusLine.textContent = "🍃 Self-View OFF — Cool Eco-Mode active";
+    }
+  }
+
   async function captureCoolSnapshot() {
-    const video = document.getElementById("camVideo");
     const canvas = document.getElementById("snapCanvas");
     const ctx = canvas.getContext("2d");
+
+    // If Self-View PiP is active, grab directly from the live stream (zero delay, no camera conflict)
+    if (isSelfViewOn && selfViewStream && selfViewVideo.readyState >= 2) {
+      ctx.drawImage(selfViewVideo, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+      return dataUrl.split(",")[1];
+    }
+
+    // Otherwise run Cool Eco-Mode: wake camera for 0.35s, capture, and shut down
+    const video = document.getElementById("camVideo");
     let stream = null;
 
     try {
@@ -664,6 +786,8 @@
       video.srcObject = null;
     }
   }
+
+  window.addEventListener("beforeunload", stopSelfViewStream);
 
   // =========================================================
   // 6. GLOBAL LANGUAGE STICKINESS & MOOD PROMPT BUILDER
@@ -709,7 +833,7 @@
     if (mood === "sarcastic") {
       return (
         `MOOD — WITTY & SARCASTIC GENIUS MODE: Be super-intelligent, razor-sharp, witty, and playfully sarcastic. ` +
-        `Deliver clever observational humor and lighthearted roasts (especially about funny camera angles, ceiling fans, or obvious questions) while keeping it fun, charming, and never repetitive.`
+        `Deliver clever observational humor and lighthearted roasts while keeping it fun, charming, and varied across turns.`
       );
     }
     if (mood === "professional") {
@@ -850,10 +974,13 @@
   // =========================================================
   // 8. UI CONTROLS (Cam Toggle, Pause, Save Chat, Reset)
   // =========================================================
-  function toggleCamera() {
+  async function toggleCamera() {
     facingMode = facingMode === "user" ? "environment" : "user";
     document.getElementById("camBtn").textContent =
       facingMode === "user" ? "🔄 CAM: FRONT" : "🔄 CAM: BACK";
+    if (isSelfViewOn) {
+      await startSelfViewStream();
+    }
   }
 
   function togglePause() {
