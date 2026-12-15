@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ruhi v8.0 - ChintuVision</title>
+<title>Ruhi v8.1 - ChintuVision Open Source</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -66,11 +66,19 @@
     color: #8b949e;
   }
 
-  /* Voice Dropdown */
-  .voice-bar {
+  /* Voice & Mood Dropdowns */
+  .selectors-bar {
     width: 100%;
-    max-width: 380px;
+    max-width: 420px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
     margin: 8px auto;
+  }
+  @media (max-width: 400px) {
+    .selectors-bar {
+      grid-template-columns: 1fr;
+    }
   }
   select {
     width: 100%;
@@ -78,9 +86,13 @@
     color: #e6edf3;
     border: 1px solid #30363d;
     border-radius: 10px;
-    padding: 9px 12px;
-    font-size: 0.85rem;
+    padding: 9px 10px;
+    font-size: 0.82rem;
     outline: none;
+  }
+  select#moodSelect {
+    border-color: #a855f7;
+    color: #f3e8ff;
   }
 
   /* Control Pills */
@@ -89,8 +101,8 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: 8px;
-    margin: 8px auto 12px;
-    max-width: 420px;
+    margin: 6px auto 12px;
+    max-width: 440px;
   }
   button.pill {
     border: 1px solid #30363d;
@@ -211,17 +223,22 @@
 <!-- 1-Tap Start Overlay -->
 <div id="startOverlay" onclick="wakeRuhi()">
   <div class="wake-badge">✨</div>
-  <h2 style="margin:0 0 6px; color:#00e676;">Tap Anywhere to Wake Ruhi v8.0</h2>
-  <p style="margin:0; color:#8b949e; font-size:0.9rem;">Cool Eco-Mode • Synced Red Lips • Multi-Language Memory</p>
+  <h2 style="margin:0 0 6px; color:#00e676;">Tap Anywhere to Wake Ruhi v8.1</h2>
+  <p style="margin:0; color:#8b949e; font-size:0.9rem;">Open-Source Global AI • Synced Red Lips • Cool Eco-Mode</p>
 </div>
 
 <div class="header">
-  <h1>Ruhi v8.0</h1>
-  <p>Created by Chintu for Chintu • Cool Eco-Mode</p>
+  <h1>Ruhi v8.1</h1>
+  <p>Created by Chintu • Open-Source Visual & Voice AI</p>
 </div>
 
-<div class="voice-bar">
-  <select id="voiceSelect" onchange="savePreferredVoice()"></select>
+<div class="selectors-bar">
+  <select id="voiceSelect" onchange="savePreferredVoice()" title="Select Voice"></select>
+  <select id="moodSelect" onchange="savePreferredMood()" title="Select Mood">
+    <option value="cheerful">😊 Mood: Cheerful & Playful</option>
+    <option value="sarcastic">😏 Mood: Witty & Sarcastic</option>
+    <option value="professional">🧠 Mood: Calm & Intelligent</option>
+  </select>
 </div>
 
 <div class="controls">
@@ -315,7 +332,7 @@
           <path d="M119,88 Q131,79.5 144,88" fill="none" stroke="#141012" stroke-width="2.2" stroke-linecap="round"/>
         </g>
 
-        <!-- Blinking Eyelids (Hidden until blink) -->
+        <!-- Blinking Eyelids -->
         <g id="eyelidsClosed" style="display:none;">
           <path d="M76,88 Q89,93 101,88" fill="none" stroke="#1e1718" stroke-width="2.6" stroke-linecap="round"/>
           <path d="M119,88 Q131,93 144,88" fill="none" stroke="#1e1718" stroke-width="2.6" stroke-linecap="round"/>
@@ -329,7 +346,7 @@
         <!-- 5 SYNCED RED-LIP MOUTH STATES                             -->
         <!-- ========================================================= -->
 
-        <!-- 1. CLOSED (Default Poised Red Lips) -->
+        <!-- 1. CLOSED -->
         <g id="mouth-closed">
           <path d="M95,124 Q104,119 110,121.5 Q116,119 125,124 Q117,125.5 110,125 Q103,125.5 95,124 Z" fill="url(#lipUpperGrad)"/>
           <path d="M95,124 Q110,133.5 125,124 Q117,125.5 110,125 Q103,125.5 95,124 Z" fill="url(#lipLowerGrad)"/>
@@ -337,7 +354,7 @@
           <ellipse cx="110" cy="128" rx="4.5" ry="1.1" fill="#ff8a98" opacity="0.45"/>
         </g>
 
-        <!-- 2. SMILE (Warm Expressive Red-Lipped Smile) -->
+        <!-- 2. SMILE (Used during laughs and warm pauses) -->
         <g id="mouth-smile" style="display:none;">
           <path d="M92,122.5 Q103,118 110,120.5 Q117,118 128,122.5 Q118,124.5 110,124 Q102,124.5 92,122.5 Z" fill="url(#lipUpperGrad)"/>
           <path d="M96,123.5 Q110,127.5 124,123.5 Q117,125.5 103,125.5 Z" fill="#f8fafc"/>
@@ -345,7 +362,7 @@
           <ellipse cx="110" cy="129.5" rx="5" ry="1.2" fill="#ff8a98" opacity="0.45"/>
         </g>
 
-        <!-- 3. SLIGHT OPEN (E / I Syllables) -->
+        <!-- 3. SLIGHT OPEN (E / I) -->
         <g id="mouth-slight" style="display:none;">
           <path d="M94,123.5 Q104,118.5 110,121 Q116,118.5 126,123.5 Q117,124 110,123.5 Q103,124 94,123.5 Z" fill="url(#lipUpperGrad)"/>
           <path d="M96,123.5 Q110,129.5 124,123.5 Q117,123.5 103,123.5 Z" fill="#4a0710"/>
@@ -353,7 +370,7 @@
           <path d="M94,123.5 Q110,135 126,123.5 Q118,129 110,129 Q102,129 94,123.5 Z" fill="url(#lipLowerGrad)"/>
         </g>
 
-        <!-- 4. WIDE OPEN (A / AA Syllables) -->
+        <!-- 4. WIDE OPEN (A / AA) -->
         <g id="mouth-wide" style="display:none;">
           <path d="M95,122.5 Q104,117.5 110,120 Q116,117.5 125,122.5 Q117,123 110,122.5 Q103,123 95,122.5 Z" fill="url(#lipUpperGrad)"/>
           <path d="M97,122.5 Q110,136 123,122.5 Q116,122.5 104,122.5 Z" fill="#3d050c"/>
@@ -362,7 +379,7 @@
           <path d="M95,122.5 Q110,141 125,122.5 Q118,134.5 110,134.5 Q102,134.5 95,122.5 Z" fill="url(#lipLowerGrad)"/>
         </g>
 
-        <!-- 5. ROUNDED (O / U Syllables) -->
+        <!-- 5. ROUNDED (O / U) -->
         <g id="mouth-round" style="display:none;">
           <path d="M100,123 Q105,118 110,120 Q115,118 120,123 Q115,123.5 110,123 Q105,123.5 100,123 Z" fill="url(#lipUpperGrad)"/>
           <ellipse cx="110" cy="127.5" rx="6.2" ry="5.5" fill="#3d050c"/>
@@ -373,7 +390,6 @@
         <path d="M62,92 C60,48 84,26 114,27 C144,28 162,50 159,95 C156,74 146,56 130,48 C112,56 84,58 68,78 C65,83 63,88 62,92 Z" fill="url(#hairGrad)"/>
         <path d="M62,88 C58,125 60,162 68,195 C52,175 46,138 52,95 Z" fill="url(#hairGrad)"/>
         <path d="M158,88 C162,125 160,162 152,195 C168,175 174,138 168,95 Z" fill="url(#hairGrad)"/>
-        <!-- Subtle Hair Highlight -->
         <path d="M84,38 Q106,33 128,41" fill="none" stroke="#3a3340" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
       </g>
     </svg>
@@ -384,7 +400,7 @@
 
 <div class="chat-card">
   <div id="heardLine">Say anything once Ruhi wakes up...</div>
-  <div id="replyLine">Tap the screen above to start Ruhi v8.0.</div>
+  <div id="replyLine">Tap the screen above to start Ruhi v8.1.</div>
   <div id="actionLinkWrap">
     <a id="actionLinkBtn" href="#" target="_blank" rel="noopener noreferrer">Open Link</a>
   </div>
@@ -394,11 +410,12 @@
 <canvas id="snapCanvas" width="320" height="240"></canvas>
 
 <script>
-  let facingMode = "user"; // "user" (front) or "environment" (back)
+  let facingMode = "user";
   let isPaused = false;
   let isSpeaking = false;
   let isProcessing = false;
   let recognition = null;
+  let recognitionLang = "en-IN";
   let lipTimer = null;
   let activeLanguage = "English";
   let chatHistory = [];
@@ -409,12 +426,24 @@
   const replyLine = document.getElementById("replyLine");
   const avatarStage = document.getElementById("avatarStage");
   const voiceSelect = document.getElementById("voiceSelect");
+  const moodSelect = document.getElementById("moodSelect");
   const actionLinkWrap = document.getElementById("actionLinkWrap");
   const actionLinkBtn = document.getElementById("actionLinkBtn");
 
   // =========================================================
-  // 1. VOICE DROPDOWN (Indian & English Voices Pinned at Top)
+  // 1. VOICE & MOOD DROPDOWNS (Persisted in localStorage)
   // =========================================================
+  const savedMood = localStorage.getItem("ruhi_mood");
+  if (savedMood && [...moodSelect.options].some((o) => o.value === savedMood)) {
+    moodSelect.value = savedMood;
+  }
+
+  function savePreferredMood() {
+    localStorage.setItem("ruhi_mood", moodSelect.value);
+    const label = moodSelect.options[moodSelect.selectedIndex].text;
+    statusLine.textContent = `Switched to ${label}`;
+  }
+
   function populateVoices() {
     const voices = window.speechSynthesis.getVoices();
     if (!voices.length) return;
@@ -428,7 +457,7 @@
 
     if (pinned.length) {
       const grpPinned = document.createElement("optgroup");
-      grpPinned.label = "★ Recommended Indian & English Voices";
+      grpPinned.label = "★ Recommended Indian & Global English Voices";
       pinned.forEach((v) => {
         const opt = document.createElement("option");
         opt.value = v.name;
@@ -500,11 +529,17 @@
   function startLipSync(spokenText) {
     stopLipSync();
     const clean = spokenText.toLowerCase();
+    const isLaughing = /\b(ha\s*ha|haha|hehe)\b/.test(clean);
     let idx = 0;
 
     lipTimer = setInterval(() => {
       if (!isSpeaking) {
         stopLipSync();
+        return;
+      }
+      if (isLaughing && idx < 18) {
+        setMouthShape(idx % 2 === 0 ? "smile" : "wide");
+        idx++;
         return;
       }
       if (idx >= clean.length) idx = 0;
@@ -543,7 +578,6 @@
     window.speechSynthesis.cancel();
     stopListening();
 
-    // Strip URLs so Ruhi doesn't read "https colon slash slash..." aloud
     const spokenClean = rawText.replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim();
     const utterance = new SpeechSynthesisUtterance(spokenClean || rawText);
 
@@ -582,7 +616,7 @@
   }
 
   // =========================================================
-  // 4. WAKE UP GREETING
+  // 4. OPEN-SOURCE GLOBAL WAKE UP GREETING
   // =========================================================
   function wakeRuhi() {
     document.getElementById("startOverlay").style.display = "none";
@@ -590,7 +624,7 @@
 
     const hr = new Date().getHours();
     const timeGreeting = hr < 12 ? "good morning" : hr < 17 ? "good afternoon" : "good evening";
-    const greeting = `Hi there, ${timeGreeting}! I am Ruhi, created by Chintu for Chintu, version 8.0. How may I help you today?`;
+    const greeting = `Hi there, ${timeGreeting}! I am Ruhi, created by Chintu, version 8.1. May I know your name?`;
 
     replyLine.textContent = greeting;
     logChat("Ruhi", greeting);
@@ -615,7 +649,6 @@
       video.srcObject = stream;
       await video.play();
 
-      // Brief 350ms settle window so rear phone lens adjusts focus & light
       await new Promise((r) => setTimeout(r, 350));
 
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -633,26 +666,75 @@
   }
 
   // =========================================================
-  // 6. LANGUAGE STICKINESS & PROMPT BUILDER
+  // 6. GLOBAL LANGUAGE STICKINESS & MOOD PROMPT BUILDER
   // =========================================================
   function detectLanguagePreference(text) {
     const t = text.toLowerCase();
-    if (/\b(odia|oriya)\b|kemiti|bhala achi|jay jagannath|jai jagannath/.test(t)) activeLanguage = "Romanized Odia";
-    else if (/\btelugu\b|ela unnaru|baagunnara|cheppu|enti/.test(t)) activeLanguage = "Romanized Telugu";
-    else if (/\bgujarati\b|kem cho|majama|su chale/.test(t)) activeLanguage = "Romanized Gujarati";
-    else if (/\bbengali|bangla\b|kemon acho|bhalo achi/.test(t)) activeLanguage = "Romanized Bengali";
-    else if (/\bhindi\b|kaise ho|kya hai|batao/.test(t)) activeLanguage = "Romanized Hindi";
-    else if (/\benglish\b|speak english/.test(t)) activeLanguage = "English";
+    if (/\b(odia|oriya)\b|kemiti|bhala achi|jay jagannath|jai jagannath/.test(t)) {
+      activeLanguage = "Romanized Odia";
+      recognitionLang = "en-IN";
+    } else if (/\btelugu\b|ela unnaru|baagunnara|cheppu|enti/.test(t)) {
+      activeLanguage = "Romanized Telugu";
+      recognitionLang = "en-IN";
+    } else if (/\bgujarati\b|kem cho|majama|su chale/.test(t)) {
+      activeLanguage = "Romanized Gujarati";
+      recognitionLang = "en-IN";
+    } else if (/\bbengali|bangla\b|kemon acho|bhalo achi/.test(t)) {
+      activeLanguage = "Romanized Bengali";
+      recognitionLang = "en-IN";
+    } else if (/\bhindi\b|kaise ho|kya hai|batao/.test(t)) {
+      activeLanguage = "Romanized Hindi";
+      recognitionLang = "en-IN";
+    } else if (/\bspanish|español\b|hola|como estas/.test(t)) {
+      activeLanguage = "Spanish";
+      recognitionLang = "es-ES";
+    } else if (/\bfrench|français\b|bonjour|comment ca va/.test(t)) {
+      activeLanguage = "French";
+      recognitionLang = "fr-FR";
+    } else if (/\barabic\b|marhaba|assalam/.test(t)) {
+      activeLanguage = "Arabic";
+      recognitionLang = "ar-SA";
+    } else if (/\bswahili\b|habari|jambo/.test(t)) {
+      activeLanguage = "Swahili";
+      recognitionLang = "sw-KE";
+    } else if (/\benglish\b|speak english/.test(t)) {
+      activeLanguage = "English";
+      recognitionLang = "en-IN";
+    }
+    if (recognition) recognition.lang = recognitionLang;
+  }
+
+  function getMoodInstruction() {
+    const mood = moodSelect.value;
+    if (mood === "sarcastic") {
+      return (
+        `MOOD — WITTY & SARCASTIC GENIUS MODE: Be super-intelligent, razor-sharp, witty, and playfully sarcastic. ` +
+        `Deliver clever observational humor and lighthearted roasts (especially about funny camera angles, ceiling fans, or obvious questions) while keeping it fun, charming, and never repetitive.`
+      );
+    }
+    if (mood === "professional") {
+      return (
+        `MOOD — CALM & INTELLIGENT MODE: Be composed, thoughtful, polite, clear, and direct like an executive AI assistant.`
+      );
+    }
+    return (
+      `MOOD — CHEERFUL & PLAYFUL MODE: Be consistently warm, cheerful, sweet, friendly, and encouraging. ` +
+      `Never be moody or sarcastic in this mode, and never repeat jokes from earlier turns.`
+    );
   }
 
   function buildPrompt(userSpeech) {
     detectLanguagePreference(userSpeech);
+    const moodRule = getMoodInstruction();
+
     return (
-      `You are Ruhi (version 8.0), a witty, warm, sharp-minded AI visual assistant created by Chintu for Chintu. ` +
+      `You are Ruhi (version 8.1), an open-source visual and voice AI assistant created by Chintu for users around the world. ` +
       `Never call yourself ChintuVision or version 6. ` +
-      `Reply in 1 to 2 short, natural spoken sentences with NO markdown, NO asterisks, and NO emojis. ` +
-      `Active language preference: ${activeLanguage}. Stick strictly to ${activeLanguage} until Chintu switches languages. ` +
-      `If replying in Odia, Telugu, Gujarati, Bengali, or Hindi, ALWAYS write in clean Romanized script (English letters) so text-to-speech pronounces every word clearly. ` +
+      `${moodRule} ` +
+      `UNIVERSAL LAUGH RULE: Whenever the user asks you to laugh, immediately laugh out loud cheerfully starting with "Ha ha ha ha!" regardless of your current mood. ` +
+      `OPEN-USER & VISION RULE: Anyone in the world may be talking to you. Never assume the speaker is Chintu unless they tell you their name is Chintu. Remember the active speaker's name from the conversation. Inspect the camera image to identify the speaker's apparent gender so you address them naturally, use accurate gendered grammar in all languages, and notice if a different person steps in front of the camera. ` +
+      `LANGUAGE RULE: Active language preference is ${activeLanguage}. Reply in the language the user speaks or requests, and stay in ${activeLanguage} until they switch languages. If replying in Odia, Telugu, Gujarati, Bengali, or Hindi, ALWAYS write in clean Romanized script (English alphabet letters) and NEVER use native Unicode scripts so text-to-speech pronounces every word smoothly. ` +
+      `FORMATTING RULE: Reply in 1 to 2 short, natural spoken sentences with NO markdown, NO asterisks, and NO emojis. ` +
       `User asks: ${userSpeech}`
     );
   }
@@ -668,7 +750,7 @@
     }
 
     recognition = new SpeechRec();
-    recognition.lang = "en-IN";
+    recognition.lang = recognitionLang;
     recognition.continuous = false;
     recognition.interimResults = false;
 
@@ -684,7 +766,7 @@
       if (!transcript) return;
 
       heardLine.textContent = `You: "${transcript}"`;
-      logChat("Chintu", transcript);
+      logChat("User", transcript);
       await handleUserTurn(transcript);
     };
 
@@ -738,9 +820,8 @@
       });
 
       const data = await res.json();
-      const reply = data.text || data.error || "Sorry Chintu, something went wrong.";
+      const reply = data.text || data.error || "Sorry, something went wrong. Could you repeat that?";
 
-      // Update short-term memory
       chatHistory.push({ role: "user", text: userSpeech });
       chatHistory.push({ role: "model", text: reply });
       if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
@@ -748,7 +829,6 @@
       replyLine.textContent = reply;
       logChat("Ruhi", reply);
 
-      // Show clickable YouTube / News button if a link is present
       const urlMatch = reply.match(/https?:\/\/\S+/i);
       if (urlMatch) {
         const foundUrl = urlMatch[0];
@@ -761,7 +841,7 @@
       speakText(reply);
     } catch (err) {
       isProcessing = false;
-      const errMsg = "Network hiccup, Chintu. Try saying that again.";
+      const errMsg = "Network hiccup. Please say that again.";
       replyLine.textContent = errMsg;
       speakText(errMsg);
     }
@@ -812,7 +892,9 @@
   function clearMemory() {
     chatHistory = [];
     activeLanguage = "English";
-    statusLine.textContent = "🧹 Memory reset! Ready in English.";
+    recognitionLang = "en-IN";
+    if (recognition) recognition.lang = recognitionLang;
+    statusLine.textContent = "🧹 Memory reset! Ready for a new visitor.";
     setTimeout(() => {
       if (!isPaused && !isSpeaking) startListening();
     }, 1000);
