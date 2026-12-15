@@ -24,30 +24,47 @@ export default async (req) => {
     const userQuery = (question || (match ? match[1] : prompt)).trim();
     const qLower = userQuery.toLowerCase();
 
-    // 1. YouTube Link Generator
-    const startsWithPlay = /^(?:can\s+you\s+|please\s+)?(?:play|listen\s+to)\s+/i.test(userQuery);
-    const mentionsMusic =
-      qLower.includes("youtube") ||
-      /\b(music|songs?|tracks?|playlist|video)\b/.test(qLower) ||
-      startsWithPlay;
+    // Ignore passive statements like "I am listening to YouTube music"
+    const isPassiveStatement = /^(?:i\s+am|i'm|im|we\s+are|we're)\s+(?:currently\s+|just\s+)?(?:listening|watching|hearing)\b/i.test(userQuery);
 
-    if (mentionsMusic) {
-      const musicQuery = userQuery
+    // Detect recommendation, "what are new movies", or mood-based song requests
+    const isRecommendationOrMood =
+      !isPassiveStatement &&
+      (
+        /\b(?:recommend|suggest|what\s+are|which\s+are|best|top|latest|new|upcoming)\b.*\b(?:movies?|films?|songs?|music|tracks?|playlist|channels?)\b/i.test(userQuery) ||
+        /\b(?:movies?|films?|songs?|music|tracks?|playlist|channels?)\b.*\b(?:recommend|suggest|latest|new|upcoming)\b/i.test(userQuery) ||
+        /\b(?:feeling|feel|mood)\b.*\b(?:sad|down|depressed|lonely|heartbroken|happy|excited|chill|relaxed|stressed|romantic|angry|bored)\b.*\b(?:songs?|music|tracks?|playlist|movies?|suggest|recommend|play)\b/i.test(userQuery) ||
+        /\b(?:suggest|recommend|play)\b.*\b(?:sad|happy|romantic|party|chill|lofi|devotional|workout)\s+(?:songs?|music|tracks?|playlist|movies?)\b/i.test(userQuery)
+      );
+
+    // 1. Direct YouTube, Music, News/New Channel & Movie Link Generator
+    const isDirectMediaRequest =
+      !isPassiveStatement &&
+      !isRecommendationOrMood &&
+      (
+        /^(?:can\s+you\s+|could\s+you\s+|please\s+)?(?:play|search\s+youtube\s+for|open\s+youtube\s+for|find\s+on\s+youtube)\s+/i.test(userQuery) ||
+        /\b(?:give|send|get|find|show|open|share|generate)\b.*\b(?:youtube|music|song|songs|track|tracks|playlist|video|movie|movies|film|trailer|new\s+channel|news\s+channel|channel)\b.*\b(?:link|links|url|on\s+youtube)?\b/i.test(userQuery) ||
+        /\b(?:link|links)\s+(?:to|for)\s+(?:a\s+|the\s+)?(?:youtube|music|song|songs|movie|movies|trailer|new\s+channel|news\s+channel|channel)\b/i.test(userQuery) ||
+        /\bon\s+youtube\b/i.test(userQuery)
+      );
+
+    if (isDirectMediaRequest) {
+      const mediaQuery = userQuery
         .replace(/\b(?:on\s+)?youtube\b/gi, "")
-        .replace(/\b(?:can\s+you\s+|please\s+)?(?:give|send|get|find|show|generate)\s+(?:me\s+)?(?:the\s+|a\s+|some\s+|good\s+)?(?:music\s+|song\s+|video\s+)?links?(?:\s+for|\s+to)?\b/gi, "")
-        .replace(/^(?:can\s+you\s+|please\s+)?(?:i\s+want\s+to\s+listen\s+to|i\s+wanna\s+listen\s+to|listen\s+to|play|search\s+for|find\s+me|find)\s+/i, "")
-        .replace(/\bto\s+listen\s+to\b/gi, "")
-        .replace(/\b(?:song|music|track|video)\s+link\b/gi, "")
+        .replace(/\b(?:can\s+you\s+|could\s+you\s+|please\s+)?(?:give|send|get|find|show|open|share|generate)\s+(?:me\s+)?(?:the\s+|a\s+|some\s+|good\s+)?(?:music\s+|song\s+|video\s+|movie\s+|news\s+channel\s+|new\s+channel\s+|channel\s+)?links?(?:\s+for|\s+to)?\b/gi, "")
+        .replace(/^(?:can\s+you\s+|could\s+you\s+|please\s+)?(?:i\s+want\s+to\s+listen\s+to|i\s+wanna\s+listen\s+to|listen\s+to|play|search\s+for|search|find\s+me|find|watch)\s+/i, "")
+        .replace(/\bto\s+(?:listen\s+to|watch)\b/gi, "")
+        .replace(/\b(?:song|music|track|video|movie|channel)\s+link\b/gi, "")
         .replace(/[?.!,]+$/g, "")
         .replace(/\s+/g, " ")
         .trim();
 
-      if (musicQuery && !/^(?:a|the|some|good|music|song|songs|track|tracks|video|playlist|link|links|for\s+me)$/i.test(musicQuery)) {
-        const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(musicQuery)}`;
-        return Response.json({ text: `Here is your YouTube link for ${musicQuery}: ${ytUrl}` });
+      if (mediaQuery && !/^(?:a|the|some|good|music|song|songs|track|tracks|video|playlist|movie|movies|channel|new\s+channel|news\s+channel|link|links|for\s+me)$/i.test(mediaQuery)) {
+        const ytUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(mediaQuery)}`;
+        return Response.json({ text: `Here is your YouTube link for ${mediaQuery}: ${ytUrl}` });
       }
       return Response.json({
-        text: "Tell me a song, artist, or topic and I will generate a YouTube link for you!"
+        text: "Tell me the song, movie, or channel name and I will create a YouTube link for you!"
       });
     }
 
@@ -70,8 +87,8 @@ export default async (req) => {
       return Response.json({ text: "Sorry, I couldn't fetch the headlines right now." });
     }
 
-    // 3. News Search Link Generator
-    if (/\bnews\b/.test(qLower)) {
+    // 3. Specific Google News Search Link Generator (ignores "news channel", which goes to YouTube)
+    if (/\bnews\b/.test(qLower) && !/\bnews\s+channel\b/.test(qLower)) {
       const topicMatch = qLower.match(/(?:specific\s+news|news\s+links?|links?\s+to\s+news|news)\s+(?:about|on|for|regarding|of)\s+(.+)/i);
       const strippedTopic = userQuery
         .replace(/^(?:can\s+you\s+|please\s+)?(?:get|show|give|find|search|generate)?\s*(?:me\s+)?(?:specific\s+news|news\s+links?|links?\s+to\s+news)\s*/i, "")
@@ -92,7 +109,13 @@ export default async (req) => {
       });
     }
 
-    // 4. Multi-Turn Vision Conversation with Short-Term Memory
+    // 4. Multi-Turn Vision Conversation + Smart Media/Mood Recommendations
+    let finalPrompt = prompt;
+    if (isRecommendationOrMood) {
+      finalPrompt +=
+        ` MEDIA & MOOD RECOMMENDATION RULE: Recommend 2 to 3 specific song, movie, or channel titles that match the user's request or emotional mood in 1 to 2 short spoken sentences (no markdown, no asterisks, no emojis). At the very end of your response, append a single clean YouTube search URL in this exact format: https://www.youtube.com/results?search_query=YOUR+URL+ENCODED+QUERY`;
+    }
+
     const contents = [];
     if (Array.isArray(history) && history.length > 0) {
       history.slice(-8).forEach((item) => {
@@ -105,7 +128,7 @@ export default async (req) => {
       });
     }
 
-    const currentParts = [{ text: prompt }];
+    const currentParts = [{ text: finalPrompt }];
     if (img) {
       currentParts.push({ inlineData: { mimeType: "image/jpeg", data: img } });
     }
