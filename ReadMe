@@ -1,24 +1,18 @@
-# Ruhi v8.1 (ChintuVision) — Open-Source Visual & Voice AI Assistant
+# OpenRuhi v8.1 (ChintuVision) — Open-Source Visual & Voice AI
 
 **Created by Chintu** (`bubblelove1719-hue`)
 
-Ruhi is a lightweight, zero-lag, browser-based visual and voice AI assistant powered by **Gemini 2.5 Flash** and native Web Speech APIs. Built to run smoothly on everyday laptops and mobile phones without expensive cloud avatar APIs or GPU overheating.
+**OpenRuhi** is a lightweight, browser-based visual and voice AI assistant powered by **Gemini 2.5 Flash** and native Web Speech APIs. Designed to run smoothly on laptops and mobile phones without expensive video servers or GPU overheating.
 
-## Features
-- **Zero-Delay Red-Lip Sync:** Layered 2D digital portrait with 5 phoneme mouth states, natural eye blinking, and breathing micro-motions driven locally by `window.speechSynthesis`.
-- **Cool Eco-Mode Camera:** Wakes the camera for only `0.35s` (`320x240`) when you speak, then immediately shuts the camera off to prevent laptop heating and battery drain.
-- **User-Selectable Mood Dropdown:** Switch anytime between **Cheerful & Playful**, **Witty & Sarcastic (Genius Mode)**, and **Calm & Intelligent**—plus **Laugh on Command** in every mood.
-- **Open-User & Gender-Aware Vision:** Greets any visitor worldwide, learns their name for the session, and uses vision to adapt gendered grammar across languages.
-- **Global Multilingual Support:** Understands world languages and automatically outputs clean Romanized script for Odia, Telugu, Gujarati, Bengali, and Hindi so mobile text-to-speech engines pronounce words clearly.
-- **Built-In Utilities:** Instant YouTube search links, Google News headlines/topic links, rolling 8-turn memory, and one-click `.txt` chat export.
+👉 **New here? Open [`READ_THIS_FIRST.md`](READ_THIS_FIRST.md)** for step-by-step instructions on plugging in your own free `GEMINI_API_KEY` or upgrading to a custom photorealistic talking avatar.
 
-## Deploy Your Own Free Copy in 3 Minutes
-1. **Fork or clone** this repository (`ChintuVision`) to your GitHub account.
-2. Get a free API key from [Google AI Studio](https://aistudio.google.com/).
-3. Import your forked repository into [Netlify](https://app.netlify.com/), go to **Site configuration → Environment variables**, and add:
-   - Key: `GEMINI_API_KEY`
-   - Value: *Your Google AI Studio API key*
-4. Redeploy your site and tap anywhere on the screen to wake Ruhi!
+## Highlights
+- **Synced Red-Lip 2D Portrait:** Layered inline SVG portrait with 5 phoneme mouth states, natural blinking, and breathing micro-motions driven locally by `window.speechSynthesis`.
+- **Cool Eco-Mode Camera:** Wakes the camera for `0.35s` (`320x240`) only when you speak, then powers it right back off to keep devices cool.
+- **Interactive Mood Dropdown:** Switch anytime between **Cheerful & Playful**, **Witty & Sarcastic (Genius Mode)**, and **Calm & Intelligent**, plus **Laugh on Command** across all moods.
+- **Open-User & Gender-Aware Vision:** Welcomes visitors worldwide, tracks their name during the session, and uses camera vision to adapt gendered grammar across languages.
+- **Global Multilingual Support:** Understands world languages and outputs clean Romanized script for Odia, Telugu, Gujarati, Bengali, and Hindi so mobile speech engines pronounce words clearly.
+- **Built-In Utilities:** Instant YouTube search links, Google News headlines/topic links, rolling 8-turn memory, and one-click `.txt` transcript export.
 
 ## License
-Released under the **MIT License**. Free for anyone in the world to use, customize, and share.
+Released under the **MIT License** — free for anyone in the world to use, fork, and customize.
