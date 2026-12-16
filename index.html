@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ruhi v8.1.1 - ChintuVision Open Source</title>
+<title>Devi Dave v8.2 - ChintuVision Open Source</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -102,7 +102,7 @@
     justify-content: center;
     gap: 8px;
     margin: 6px auto 12px;
-    max-width: 450px;
+    max-width: 460px;
   }
   button.pill {
     border: 1px solid #30363d;
@@ -122,7 +122,7 @@
   button.pill.pause-btn { background: #261c1c; border-color: #f87171; color: #fca5a5; }
   button.pill.save-btn { background: #13261e; border-color: #34d399; color: #6ee7b7; }
 
-  /* Stage Wrapper (Holds Ruhi Portrait + Optional PiP Self-View) */
+  /* Stage Wrapper (Holds Devi Dave Portrait + Optional PiP Self-View) */
   .stage-wrapper {
     position: relative;
     width: 264px;
@@ -207,7 +207,7 @@
   }
 
   /* Subtle Breathing Animation */
-  #ruhiHeadGroup {
+  #deviHeadGroup {
     transform-origin: 110px 140px;
     animation: gentleBreath 4.2s ease-in-out infinite;
   }
@@ -261,7 +261,7 @@
     border-radius: 8px;
   }
 
-  /* Off-screen Cool-Mode Video (Not display:none so Chrome never stalls .play()) */
+  /* Off-screen Cool-Mode Video (opacity:0 instead of display:none so Chrome never stalls .play()) */
   #camVideo {
     position: fixed;
     width: 1px;
@@ -277,19 +277,19 @@
 <body>
 
 <!-- 1-Tap Start Overlay -->
-<div id="startOverlay" onclick="wakeRuhi()">
+<div id="startOverlay" onclick="wakeDevi()">
   <div class="wake-badge">✨</div>
-  <h2 style="margin:0 0 6px; color:#00e676;">Tap Anywhere to Wake Ruhi v8.1</h2>
+  <h2 style="margin:0 0 6px; color:#00e676;">Tap Anywhere to Wake Devi Dave v8.2</h2>
   <p style="margin:0; color:#8b949e; font-size:0.9rem;">Open-Source Global AI • Synced Red Lips • Cool Eco-Mode</p>
 </div>
 
 <div class="header">
-  <h1>Ruhi v8.1</h1>
-  <p>Created by Chintu • Open-Source Visual & Voice AI (v8.1.1)</p>
+  <h1>Devi Dave v8.2</h1>
+  <p>Created by Chintu • Open-Source Visual & Voice AI (v8.2 P0)</p>
 </div>
 
 <div class="selectors-bar">
-  <select id="voiceSelect" onchange="savePreferredVoice()" title="Select Voice"></select>
+  <select id="voiceSelect" onchange="onManualVoiceChange()" title="Select Voice"></select>
   <select id="moodSelect" onchange="savePreferredMood()" title="Select Mood">
     <option value="cheerful">😊 Mood: Cheerful & Playful</option>
     <option value="sarcastic">😏 Mood: Witty & Sarcastic</option>
@@ -352,7 +352,7 @@
         <ellipse cx="110" cy="144" rx="18" ry="8" fill="#9f623e" opacity="0.45"/>
 
         <!-- Animated Head Group -->
-        <g id="ruhiHeadGroup">
+        <g id="deviHeadGroup">
           <!-- Gold Hoop Earrings -->
           <circle cx="62" cy="116" r="6.5" fill="none" stroke="#f2c96b" stroke-width="2.2"/>
           <circle cx="158" cy="116" r="6.5" fill="none" stroke="#f2c96b" stroke-width="2.2"/>
@@ -456,8 +456,8 @@
 <div id="statusLine">Waiting to wake up...</div>
 
 <div class="chat-card">
-  <div id="heardLine">Say anything once Ruhi wakes up...</div>
-  <div id="replyLine">Tap the screen above to start Ruhi v8.1.</div>
+  <div id="heardLine">Say anything once Devi Dave wakes up...</div>
+  <div id="replyLine">Tap the screen above to start Devi Dave v8.2.</div>
   <div id="actionLinkWrap">
     <a id="actionLinkBtn" href="#" target="_blank" rel="noopener noreferrer">Open Link</a>
   </div>
@@ -477,6 +477,7 @@
   let recognitionLang = "en-IN";
   let lipTimer = null;
   let activeLanguage = "English";
+  let userOverrodeVoice = false;
   let chatHistory = [];
   let fullTranscript = [];
 
@@ -492,23 +493,36 @@
   const selfViewVideo = document.getElementById("selfViewVideo");
   const selfViewBtn = document.getElementById("selfViewBtn");
 
-  // 1. VOICE & MOOD DROPDOWNS
-  const savedMood = localStorage.getItem("ruhi_mood");
+  // 1. VOICE & MOOD DROPDOWNS + AUTO-VOICE SWITCHING BY LANGUAGE
+  const savedMood = localStorage.getItem("devi_mood") || localStorage.getItem("ruhi_mood");
   if (savedMood && [...moodSelect.options].some((o) => o.value === savedMood)) {
     moodSelect.value = savedMood;
   }
 
   function savePreferredMood() {
-    localStorage.setItem("ruhi_mood", moodSelect.value);
+    localStorage.setItem("devi_mood", moodSelect.value);
     const label = moodSelect.options[moodSelect.selectedIndex].text;
     statusLine.textContent = `Switched to ${label}`;
   }
+
+  const LANGUAGE_VOICE_PREFS = {
+    "English": ["en-IN", "en-GB", "en-US"],
+    "Romanized Hindi": ["hi-IN", "hi", "en-IN"],
+    "Romanized Odia": ["or-IN", "hi-IN", "bn-IN", "en-IN"],
+    "Romanized Telugu": ["te-IN", "en-IN", "hi-IN"],
+    "Romanized Gujarati": ["gu-IN", "hi-IN", "en-IN"],
+    "Romanized Bengali": ["bn-IN", "hi-IN", "en-IN"],
+    "Spanish": ["es-ES", "es-MX", "es-US", "es"],
+    "French": ["fr-FR", "fr-CA", "fr"],
+    "Arabic": ["ar-SA", "ar-EG", "ar"],
+    "Swahili": ["sw-KE", "sw-TZ", "sw", "en-GB", "en-IN"]
+  };
 
   function populateVoices() {
     const voices = window.speechSynthesis.getVoices();
     if (!voices.length) return;
 
-    const savedVoiceName = localStorage.getItem("ruhi_voice_name") || "";
+    const savedVoiceName = localStorage.getItem("devi_voice_name") || localStorage.getItem("ruhi_voice_name") || "";
     voiceSelect.innerHTML = "";
 
     const priorityRegex = /(en-IN|hi-IN|te-IN|gu-IN|bn-IN|or-IN|en-GB|en-US|India|Hindi|Heera|Neerja|Raveena|Zira)/i;
@@ -517,7 +531,7 @@
 
     if (pinned.length) {
       const grpPinned = document.createElement("optgroup");
-      grpPinned.label = "★ Recommended Indian & Global English Voices";
+      grpPinned.label = "★ Recommended Indian & Global Voices";
       pinned.forEach((v) => {
         const opt = document.createElement("option");
         opt.value = v.name;
@@ -542,13 +556,33 @@
     if (savedVoiceName && [...voiceSelect.options].some((o) => o.value === savedVoiceName)) {
       voiceSelect.value = savedVoiceName;
     } else {
-      const bestFemale = pinned.find((v) => /(en-IN|hi-IN|Neerja|Heera|Raveena|Zira|Female)/i.test(v.lang + " " + v.name));
-      if (bestFemale) voiceSelect.value = bestFemale.name;
+      autoSelectVoiceForLanguage(activeLanguage, true);
     }
   }
 
-  function savePreferredVoice() {
-    localStorage.setItem("ruhi_voice_name", voiceSelect.value);
+  function autoSelectVoiceForLanguage(langLabel, force = false) {
+    if (userOverrodeVoice && !force) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return;
+
+    const prefs = LANGUAGE_VOICE_PREFS[langLabel] || ["en-IN", "en-GB", "en-US"];
+    const femaleHint = /(Female|Neerja|Heera|Raveena|Swara|Lekha|Kalpana|Zira|Aria|Google)/i;
+
+    for (const prefix of prefs) {
+      const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix.toLowerCase()));
+      if (matching.length) {
+        const preferred = matching.find((v) => femaleHint.test(v.name)) || matching[0];
+        if ([...voiceSelect.options].some((o) => o.value === preferred.name)) {
+          voiceSelect.value = preferred.name;
+          return;
+        }
+      }
+    }
+  }
+
+  function onManualVoiceChange() {
+    userOverrodeVoice = true;
+    localStorage.setItem("devi_voice_name", voiceSelect.value);
   }
 
   window.speechSynthesis.onvoiceschanged = populateVoices;
@@ -639,7 +673,12 @@
 
     const voices = window.speechSynthesis.getVoices();
     const chosen = voices.find((v) => v.name === voiceSelect.value);
-    if (chosen) utterance.voice = chosen;
+    if (chosen) {
+      utterance.voice = chosen;
+      utterance.lang = chosen.lang;
+    } else {
+      utterance.lang = recognitionLang;
+    }
 
     utterance.rate = 1.02;
     utterance.pitch = 1.06;
@@ -647,7 +686,7 @@
     utterance.onstart = () => {
       isSpeaking = true;
       avatarStage.className = "avatar-stage speaking";
-      statusLine.textContent = "🟢 Ruhi is speaking...";
+      statusLine.textContent = "🟢 Devi Dave is speaking...";
       startLipSync(spokenClean);
     };
 
@@ -672,33 +711,77 @@
   }
 
   // 4. WAKE UP GREETING
-  function wakeRuhi() {
+  function wakeDevi() {
     document.getElementById("startOverlay").style.display = "none";
     populateVoices();
 
     const hr = new Date().getHours();
     const timeGreeting = hr < 12 ? "good morning" : hr < 17 ? "good afternoon" : "good evening";
-    const greeting = `Hi there, ${timeGreeting}! I am Ruhi, created by Chintu, version 8.1. May I know your name?`;
+    const greeting = `Hi there, ${timeGreeting}! I am Devi Dave, created by Chintu, version 8.2. May I know your name?`;
 
     replyLine.textContent = greeting;
-    logChat("Ruhi", greeting);
+    logChat("Devi Dave", greeting);
     initRecognition();
     speakText(greeting);
   }
 
-  // 5. TOGGLEABLE LIVE SELF-VIEW PIP & ANTI-FREEZE COOL ECO-MODE SNAPSHOT
+  // 5. BULLETPROOF SELF-VIEW PIP & ANTI-FREEZE COOL ECO-MODE SNAPSHOT
+  function waitForVideoReady(videoEl, timeoutMs = 2500) {
+    return new Promise((resolve) => {
+      if (videoEl.readyState >= 1) {
+        resolve(true);
+        return;
+      }
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        videoEl.removeEventListener("loadedmetadata", onLoaded);
+        resolve(ok);
+      };
+      const onLoaded = () => done(true);
+      videoEl.addEventListener("loadedmetadata", onLoaded);
+      setTimeout(() => done(videoEl.readyState >= 1), timeoutMs);
+    });
+  }
+
   async function getCameraStream(targetFacing) {
-    try {
-      return await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { exact: targetFacing }, width: { ideal: 320 }, height: { ideal: 240 } },
-        audio: false
-      });
-    } catch (_) {
-      return await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: targetFacing, width: { ideal: 320 }, height: { ideal: 240 } },
-        audio: false
-      });
+    const candidates =
+      targetFacing === "environment"
+        ? [
+            { video: { facingMode: { exact: "environment" }, width: { ideal: 320 }, height: { ideal: 240 } }, audio: false },
+            { video: { facingMode: "environment", width: { ideal: 320 }, height: { ideal: 240 } }, audio: false },
+            { video: true, audio: false }
+          ]
+        : [
+            { video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 } }, audio: false },
+            { video: { width: { ideal: 320 }, height: { ideal: 240 } }, audio: false },
+            { video: true, audio: false }
+          ];
+
+    let lastErr = null;
+    for (const constraints of candidates) {
+      try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (err) {
+        lastErr = err;
+      }
     }
+    throw lastErr || new Error("Camera unavailable");
+  }
+
+  function formatCameraError(err) {
+    if (!err) return "⚠️ Camera unavailable";
+    if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+      return "⚠️ Camera permission blocked — allow camera in browser settings";
+    }
+    if (err.name === "NotReadableError" || err.name === "TrackStartError") {
+      return "⚠️ Camera is busy in another app or tab";
+    }
+    if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+      return "⚠️ No camera detected on this device";
+    }
+    return `⚠️ Camera error: ${err.message || err.name}`;
   }
 
   async function startSelfViewStream() {
@@ -709,12 +792,13 @@
       selfViewVideo.srcObject = selfViewStream;
       selfViewVideo.style.transform = facingMode === "user" ? "scaleX(-1)" : "scaleX(1)";
       selfViewPip.style.display = "block";
+      await waitForVideoReady(selfViewVideo, 2500);
       await selfViewVideo.play();
-      return true;
+      return { ok: true };
     } catch (err) {
-      console.warn("Self-View camera unavailable:", err);
+      console.warn("Self-View camera error:", err);
       stopSelfViewStream();
-      return false;
+      return { ok: false, error: formatCameraError(err) };
     }
   }
 
@@ -730,8 +814,8 @@
   async function toggleSelfView() {
     if (!isSelfViewOn) {
       statusLine.textContent = "📷 Opening Self-View preview...";
-      const ok = await startSelfViewStream();
-      if (ok) {
+      const res = await startSelfViewStream();
+      if (res.ok) {
         isSelfViewOn = true;
         selfViewBtn.textContent = "👁️ SELF-VIEW: ON";
         selfViewBtn.classList.add("active");
@@ -740,7 +824,7 @@
         isSelfViewOn = false;
         selfViewBtn.textContent = "👁️ SELF-VIEW: OFF";
         selfViewBtn.classList.remove("active");
-        statusLine.textContent = "⚠️ Camera permission denied or unavailable";
+        statusLine.textContent = res.error;
       }
     } else {
       isSelfViewOn = false;
@@ -766,6 +850,7 @@
     const snapTask = (async () => {
       stream = await getCameraStream(facingMode);
       video.srcObject = stream;
+      await waitForVideoReady(video, 2000);
       await video.play();
       await new Promise((r) => setTimeout(r, 350));
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -789,9 +874,11 @@
 
   window.addEventListener("beforeunload", stopSelfViewStream);
 
-  // 6. GLOBAL LANGUAGE STICKINESS & MOOD PROMPT BUILDER
+  // 6. GLOBAL LANGUAGE STICKINESS & AUTO-VOICE MATCHING
   function detectLanguagePreference(text) {
     const t = text.toLowerCase();
+    const prevLang = activeLanguage;
+
     if (/\b(odia|oriya)\b|kemiti|bhala achi|jay jagannath|jai jagannath/.test(t)) {
       activeLanguage = "Romanized Odia";
       recognitionLang = "en-IN";
@@ -823,42 +910,11 @@
       activeLanguage = "English";
       recognitionLang = "en-IN";
     }
+
     if (recognition) recognition.lang = recognitionLang;
-  }
-
-  function getMoodInstruction() {
-    const mood = moodSelect.value;
-    if (mood === "sarcastic") {
-      return (
-        `MOOD — WITTY & SARCASTIC GENIUS MODE: Be super-intelligent, razor-sharp, witty, and playfully sarcastic. ` +
-        `Deliver clever observational humor and lighthearted roasts while keeping it fun, charming, and varied across turns.`
-      );
+    if (activeLanguage !== prevLang) {
+      autoSelectVoiceForLanguage(activeLanguage);
     }
-    if (mood === "professional") {
-      return (
-        `MOOD — CALM & INTELLIGENT MODE: Be composed, thoughtful, polite, clear, and direct like an executive AI assistant.`
-      );
-    }
-    return (
-      `MOOD — CHEERFUL & PLAYFUL MODE: Be consistently warm, cheerful, sweet, friendly, and encouraging. ` +
-      `Never be moody or sarcastic in this mode, and never repeat jokes from earlier turns.`
-    );
-  }
-
-  function buildPrompt(userSpeech) {
-    detectLanguagePreference(userSpeech);
-    const moodRule = getMoodInstruction();
-
-    return (
-      `You are Ruhi (version 8.1), an open-source visual and voice AI assistant created by Chintu for users around the world. ` +
-      `Never call yourself ChintuVision or version 6. ` +
-      `${moodRule} ` +
-      `UNIVERSAL LAUGH RULE: Whenever the user asks you to laugh, immediately laugh out loud cheerfully starting with "Ha ha ha ha!" regardless of your current mood. ` +
-      `OPEN-USER & VISION RULE: Anyone in the world may be talking to you. Never assume the speaker is Chintu unless they tell you their name is Chintu. Remember the active speaker's name from the conversation. Inspect the camera image to identify the speaker's apparent gender so you address them naturally, use accurate gendered grammar in all languages, and notice if a different person steps in front of the camera. ` +
-      `LANGUAGE RULE: Active language preference is ${activeLanguage}. Reply in the language the user speaks or requests, and stay in ${activeLanguage} until they switch languages. If replying in Odia, Telugu, Gujarati, Bengali, or Hindi, ALWAYS write in clean Romanized script (English alphabet letters) and NEVER use native Unicode scripts so text-to-speech pronounces every word smoothly. ` +
-      `FORMATTING RULE: Reply in 1 to 2 short, natural spoken sentences with NO markdown, NO asterisks, and NO emojis. ` +
-      `User asks: ${userSpeech}`
-    );
   }
 
   // 7. SPEECH RECOGNITION & SERVER CALL (WITH 15s ANTI-FREEZE TIMEOUT)
@@ -924,22 +980,24 @@
     statusLine.textContent = "🟡 Snapping & Thinking...";
     actionLinkWrap.style.display = "none";
 
+    detectLanguagePreference(userSpeech);
+
     const controller = new AbortController();
     const fetchTimer = setTimeout(() => controller.abort(), 15000);
 
     try {
       const imgBase64 = await captureCoolSnapshot();
-      const prompt = buildPrompt(userSpeech);
 
       const res = await fetch("/.netlify/functions/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify({
-          prompt,
-          img: imgBase64,
           question: userSpeech,
-          history: chatHistory
+          mood: moodSelect.value,
+          language: activeLanguage,
+          history: chatHistory,
+          img: imgBase64
         })
       });
 
@@ -951,7 +1009,7 @@
       if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
 
       replyLine.textContent = reply;
-      logChat("Ruhi", reply);
+      logChat("Devi Dave", reply);
 
       const urlMatch = reply.match(/https?:\/\/\S+/i);
       if (urlMatch) {
@@ -982,8 +1040,10 @@
       facingMode === "user" ? "🔄 CAM: FRONT" : "🔄 CAM: BACK";
     if (isSelfViewOn) {
       statusLine.textContent = `🔄 Switching to ${facingMode === "user" ? "front" : "back"} camera...`;
-      await startSelfViewStream();
-      statusLine.textContent = `👁️ Self-View ON (${facingMode === "user" ? "Front" : "Back"} camera)`;
+      const res = await startSelfViewStream();
+      statusLine.textContent = res.ok
+        ? `👁️ Self-View ON (${facingMode === "user" ? "Front" : "Back"} camera)`
+        : res.error;
     } else {
       statusLine.textContent = `📷 Next snapshot will use ${facingMode === "user" ? "Front" : "Back"} camera`;
     }
@@ -999,7 +1059,7 @@
       stopListening();
       btn.textContent = "▶️ RESUME";
       avatarStage.className = "avatar-stage";
-      statusLine.textContent = "⏸️ Ruhi is paused";
+      statusLine.textContent = "⏸️ Devi Dave is paused";
     } else {
       btn.textContent = "⏸️ PAUSE";
       startListening();
@@ -1018,7 +1078,7 @@
     const a = document.createElement("a");
     const dateTag = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `Ruhi_Chat_${dateTag}.txt`;
+    a.download = `Devi_Dave_Chat_${dateTag}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -1026,9 +1086,11 @@
   function clearMemory() {
     chatHistory = [];
     isProcessing = false;
+    userOverrodeVoice = false;
     activeLanguage = "English";
     recognitionLang = "en-IN";
     if (recognition) recognition.lang = recognitionLang;
+    autoSelectVoiceForLanguage("English", true);
     statusLine.textContent = "🧹 Memory reset! Ready for a new visitor.";
     setTimeout(() => {
       if (!isPaused && !isSpeaking) startListening();
