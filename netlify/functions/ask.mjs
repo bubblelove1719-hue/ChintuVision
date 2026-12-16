@@ -1,3 +1,21 @@
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = 20;
+const MAX_BODY_BYTES = 650_000;
+const MAX_IMG_CHARS = 480_000;
+const ipBuckets = new Map();
+
+function isRateLimited(ip) {
+  const now = Date.now();
+  const recent = (ipBuckets.get(ip) || []).filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+  if (recent.length >= RATE_LIMIT_MAX) {
+    ipBuckets.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  ipBuckets.set(ip, recent);
+  return false;
+}
+
 function decodeEntities(str) {
   return str
     .replace(/&amp;/g, "&")
@@ -7,9 +25,54 @@ function decodeEntities(str) {
     .replace(/&gt;/g, ">");
 }
 
+function buildSystemPrompt(mood, language, isRecommendationOrMood) {
+  const safeMood = ["cheerful", "sarcastic", "professional"].includes(mood) ? mood : "cheerful";
+  const safeLanguage = String(language || "English").slice(0, 40).replace(/[^\w\s()-]/g, "");
+
+  let moodRule =
+    "MOOD — CHEERFUL & PLAYFUL MODE: Be consistently warm, cheerful, sweet, friendly, and encouraging. " +
+    "Never be moody or sarcastic in this mode, and never repeat jokes from earlier turns.";
+
+  if (safeMood === "sarcastic") {
+    moodRule =
+      "MOOD — WITTY & SARCASTIC GENIUS MODE: Be super-intelligent, razor-sharp, witty, and playfully sarcastic. " +
+      "Deliver clever observational humor and lighthearted roasts while keeping it fun, charming, and varied across turns.";
+  } else if (safeMood === "professional") {
+    moodRule =
+      "MOOD — CALM & INTELLIGENT MODE: Be composed, thoughtful, polite, clear, and direct like an executive AI assistant.";
+  }
+
+  let systemText =
+    "You are Devi Dave (version 8.2), an open-source visual and voice AI assistant created by Chintu for users around the world. " +
+    "Never call yourself Ruhi, ChintuVision, or version 6. " +
+    `${moodRule} ` +
+    'UNIVERSAL LAUGH RULE: Whenever the user asks you to laugh, immediately laugh out loud cheerfully starting with "Ha ha ha ha!" regardless of your current mood. ' +
+    "OPEN-USER & VISION RULE: Anyone in the world may be talking to you. Never assume the speaker is Chintu unless they tell you their name is Chintu. Remember the active speaker's name from the conversation. Inspect the camera image to identify the speaker's apparent gender so you address them naturally, use accurate gendered grammar in all languages, and notice if a different person steps in front of the camera. " +
+    `LANGUAGE RULE: Active language preference is ${safeLanguage}. Reply in the language the user speaks or requests, and stay in ${safeLanguage} until they switch languages. If replying in Odia, Telugu, Gujarati, Bengali, or Hindi, ALWAYS write in clean Romanized script (English alphabet letters) and NEVER use native Unicode scripts so text-to-speech pronounces every word smoothly. ` +
+    "FORMATTING RULE: Reply in 1 to 2 short, natural spoken sentences with NO markdown, NO asterisks, and NO emojis.";
+
+  if (isRecommendationOrMood) {
+    systemText +=
+      " MEDIA & MOOD RECOMMENDATION RULE: Recommend 2 to 3 specific song, movie, or channel titles that match the user's request or emotional mood in 1 to 2 short spoken sentences (no markdown, no asterisks, no emojis). At the very end of your response, append a single clean YouTube search URL in this exact format: https://www.youtube.com/results?search_query=YOUR+URL+ENCODED+QUERY";
+  }
+
+  return systemText;
+}
+
 export default async (req) => {
   if (req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
+  }
+
+  const clientIp =
+    req.headers.get("x-nf-client-connection-ip") ||
+    (req.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
+
+  if (isRateLimited(clientIp)) {
+    return Response.json(
+      { error: "You are speaking a bit too fast. Please wait a few seconds and try again." },
+      { status: 429 }
+    );
   }
 
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
@@ -18,10 +81,21 @@ export default async (req) => {
   }
 
   try {
-    const { prompt, img, question, history } = await req.json();
+    const rawBody = await req.text();
+    if (rawBody.length > MAX_BODY_BYTES) {
+      return Response.json({ error: "Payload too large." }, { status: 413 });
+    }
 
-    const match = prompt.match(/user\s*asks\s*:\s*(.*)$/is);
-    const userQuery = (question || (match ? match[1] : prompt)).trim();
+    const { question, mood, language, history, img } = JSON.parse(rawBody);
+    const userQuery = String(question || "").trim().slice(0, 1000);
+    if (!userQuery) {
+      return Response.json({ error: "No question provided." }, { status: 400 });
+    }
+
+    if (img && String(img).length > MAX_IMG_CHARS) {
+      return Response.json({ error: "Camera image exceeds size limit." }, { status: 413 });
+    }
+
     const qLower = userQuery.toLowerCase();
 
     // Ignore passive statements like "I am listening to YouTube music"
@@ -109,28 +183,24 @@ export default async (req) => {
       });
     }
 
-    // 4. Multi-Turn Vision Conversation + Smart Media/Mood Recommendations
-    let finalPrompt = prompt;
-    if (isRecommendationOrMood) {
-      finalPrompt +=
-        ` MEDIA & MOOD RECOMMENDATION RULE: Recommend 2 to 3 specific song, movie, or channel titles that match the user's request or emotional mood in 1 to 2 short spoken sentences (no markdown, no asterisks, no emojis). At the very end of your response, append a single clean YouTube search URL in this exact format: https://www.youtube.com/results?search_query=YOUR+URL+ENCODED+QUERY`;
-    }
-
+    // 4. Multi-Turn Vision Conversation with Server-Hardened System Instructions
+    const systemPrompt = buildSystemPrompt(mood, language, isRecommendationOrMood);
     const contents = [];
+
     if (Array.isArray(history) && history.length > 0) {
       history.slice(-8).forEach((item) => {
         if (item && item.text) {
           contents.push({
             role: item.role === "user" ? "user" : "model",
-            parts: [{ text: item.text }]
+            parts: [{ text: String(item.text).slice(0, 500) }]
           });
         }
       });
     }
 
-    const currentParts = [{ text: finalPrompt }];
+    const currentParts = [{ text: userQuery }];
     if (img) {
-      currentParts.push({ inlineData: { mimeType: "image/jpeg", data: img } });
+      currentParts.push({ inlineData: { mimeType: "image/jpeg", data: String(img) } });
     }
 
     contents.push({
@@ -144,7 +214,12 @@ export default async (req) => {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey
       },
-      body: JSON.stringify({ contents })
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        contents
+      })
     });
 
     const data = await res.json();
